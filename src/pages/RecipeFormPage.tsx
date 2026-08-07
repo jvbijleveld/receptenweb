@@ -45,7 +45,7 @@ export function RecipeFormPage() {
   const [expandedIndex, setExpandedIndex] = useState<number | null>(0);
 
   if (isEditMode && isLoading) {
-    return <p className="mx-auto max-w-3xl px-4 py-6 text-stone-500">Loading recipe…</p>;
+    return <p className="mx-auto max-w-3xl px-4 py-6 text-stone-500">Recept laden…</p>;
   }
 
   async function onSubmit(values: RecipeFormOutput) {
@@ -81,13 +81,13 @@ export function RecipeFormPage() {
   return (
     <div className="mx-auto max-w-3xl px-4 py-6">
       <h1 className="mb-4 text-2xl font-semibold text-stone-900">
-        {isEditMode ? 'Edit recipe' : 'New recipe'}
+        {isEditMode ? 'Recept bewerken' : 'Nieuw recept'}
       </h1>
 
       <FormProvider {...methods}>
         <form onSubmit={methods.handleSubmit(onSubmit)} className="space-y-5">
           <div>
-            <label className="mb-1 block text-xs font-medium text-stone-500">Name</label>
+            <label className="mb-1 block text-xs font-medium text-stone-500">Naam</label>
             <input
               {...methods.register('name')}
               className="min-h-11 w-full rounded-md border border-stone-300 px-3 text-sm focus:border-orange-400 focus:outline-none"
@@ -99,7 +99,7 @@ export function RecipeFormPage() {
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="mb-1 block text-xs font-medium text-stone-500">Serves</label>
+              <label className="mb-1 block text-xs font-medium text-stone-500">Aantal personen</label>
               <input
                 type="number"
                 {...methods.register('serves')}
@@ -112,7 +112,7 @@ export function RecipeFormPage() {
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-medium text-stone-500">Description</label>
+            <label className="mb-1 block text-xs font-medium text-stone-500">Beschrijving</label>
             <textarea
               {...methods.register('description')}
               rows={3}
@@ -122,7 +122,7 @@ export function RecipeFormPage() {
 
           <div>
             <div className="mb-2 flex items-center justify-between">
-              <label className="text-xs font-medium text-stone-500">Instructions</label>
+              <label className="text-xs font-medium text-stone-500">Instructies</label>
               {methods.formState.errors.instructions?.message && (
                 <p className="text-xs text-red-600">
                   {methods.formState.errors.instructions.message}
@@ -145,7 +145,7 @@ export function RecipeFormPage() {
               onClick={handleAddInstruction}
               className="mt-2 min-h-11 rounded-md border border-dashed border-stone-300 px-3 text-sm text-stone-600 hover:border-orange-400 hover:text-orange-700"
             >
-              + Add instruction
+              + Instructie toevoegen
             </button>
           </div>
 
@@ -154,7 +154,7 @@ export function RecipeFormPage() {
             disabled={isSaving}
             className="min-h-11 w-full rounded-lg bg-orange-600 px-4 text-sm font-medium text-white hover:bg-orange-700 disabled:opacity-50"
           >
-            {isSaving ? 'Saving…' : 'Save recipe'}
+            {isSaving ? 'Opslaan…' : 'Recept opslaan'}
           </button>
         </form>
       </FormProvider>

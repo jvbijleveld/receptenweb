@@ -1,9 +1,9 @@
 import { NavLink } from 'react-router-dom';
 
 const TABS = [
-  { to: 'description', label: 'Description' },
-  { to: 'instructions', label: 'Instructions' },
-  { to: 'shopping-list', label: 'Shopping list' },
+  { to: 'description', label: 'Beschrijving' },
+  { to: 'instructions', label: 'Instructies' },
+  { to: 'shopping-list', label: 'Boodschappenlijst' },
 ];
 
 export function RecipeTabsNav() {

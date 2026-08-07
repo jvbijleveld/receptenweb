@@ -26,7 +26,7 @@ export function IngredientRow({
       <div className="min-w-0 flex-1">
         <input
           {...register(`${namePrefix}.ingredientName`)}
-          placeholder="Ingredient"
+          placeholder="Ingrediënt"
           className="min-h-11 w-full rounded-md border border-stone-300 px-2 text-sm focus:border-orange-400 focus:outline-none"
         />
         {ingredientErrors?.ingredientName && (
@@ -36,7 +36,7 @@ export function IngredientRow({
       <input
         type="number"
         {...register(`${namePrefix}.amount`)}
-        placeholder="Amt"
+        placeholder="Hvh"
         className="min-h-11 w-20 rounded-md border border-stone-300 px-2 text-sm focus:border-orange-400 focus:outline-none"
       />
       <select
@@ -53,7 +53,7 @@ export function IngredientRow({
         type="button"
         onClick={onRemove}
         className="flex min-h-11 items-center px-2 text-sm text-stone-400 hover:text-red-600"
-        aria-label="Remove ingredient"
+        aria-label="Ingrediënt verwijderen"
       >
         ✕
       </button>

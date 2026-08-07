@@ -42,14 +42,14 @@ export function InstructionAccordionItem({
             {instructionIndex + 1}
           </span>
           <span className="truncate text-sm font-medium text-stone-800">
-            {description || 'New instruction'}
+            {description || 'Nieuwe instructie'}
           </span>
         </button>
         <button
           type="button"
           onClick={onRemove}
           className="flex min-h-11 items-center px-2 text-sm text-stone-400 hover:text-red-600"
-          aria-label="Remove instruction"
+          aria-label="Instructie verwijderen"
         >
           ✕
         </button>
@@ -58,7 +58,7 @@ export function InstructionAccordionItem({
       {isExpanded && (
         <div className="space-y-3 border-t border-stone-200 p-3">
           <div>
-            <label className="mb-1 block text-xs font-medium text-stone-500">Description</label>
+            <label className="mb-1 block text-xs font-medium text-stone-500">Beschrijving</label>
             <textarea
               {...register(`instructions.${instructionIndex}.description`)}
               rows={2}
@@ -71,7 +71,7 @@ export function InstructionAccordionItem({
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="mb-1 block text-xs font-medium text-stone-500">Action</label>
+              <label className="mb-1 block text-xs font-medium text-stone-500">Actie</label>
               <select
                 {...register(`instructions.${instructionIndex}.action`)}
                 className="min-h-11 w-full rounded-md border border-stone-300 px-2 text-sm focus:border-orange-400 focus:outline-none"
@@ -84,7 +84,7 @@ export function InstructionAccordionItem({
               </select>
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-stone-500">Duration (min)</label>
+              <label className="mb-1 block text-xs font-medium text-stone-500">Duur (min)</label>
               <input
                 type="number"
                 {...register(`instructions.${instructionIndex}.duration`)}
@@ -94,16 +94,16 @@ export function InstructionAccordionItem({
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-medium text-stone-500">Appliance</label>
+            <label className="mb-1 block text-xs font-medium text-stone-500">Apparaat</label>
             <input
               {...register(`instructions.${instructionIndex}.appliance`)}
-              placeholder="e.g. oven, pan"
+              placeholder="bijv. oven, pan"
               className="min-h-11 w-full rounded-md border border-stone-300 px-2 text-sm focus:border-orange-400 focus:outline-none"
             />
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-medium text-stone-500">Ingredients</label>
+            <label className="mb-1 block text-xs font-medium text-stone-500">Ingrediënten</label>
             <div className="space-y-2">
               {ingredientFields.map((field, ingredientIndex) => (
                 <IngredientRow
@@ -119,7 +119,7 @@ export function InstructionAccordionItem({
               onClick={() => append(emptyIngredient())}
               className="mt-2 min-h-11 rounded-md border border-dashed border-stone-300 px-3 text-sm text-stone-600 hover:border-orange-400 hover:text-orange-700"
             >
-              + Add ingredient
+              + Ingrediënt toevoegen
             </button>
           </div>
         </div>

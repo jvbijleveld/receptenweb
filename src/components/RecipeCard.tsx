@@ -7,18 +7,19 @@ export function RecipeCard({ recipe }: { recipe: Recipe }) {
   return (
     <Link
       to={`/recipes/${recipe.id}`}
-      className="flex gap-4 rounded-xl border border-stone-200 bg-white p-4 shadow-sm transition hover:border-orange-300 hover:shadow-md"
+      className="flex min-h-11 items-center gap-3 bg-white px-4 py-3 transition hover:bg-stone-50"
     >
-      <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-lg bg-orange-100 text-xl font-semibold text-orange-700">
+      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-orange-100 text-sm font-semibold text-orange-700">
         {initial}
       </div>
-      <div className="min-w-0">
-        <h2 className="truncate text-lg font-semibold text-stone-900">{recipe.name}</h2>
-        <p className="text-sm text-stone-500">Serves {recipe.serves}</p>
-        {recipe.description && (
-          <p className="mt-1 line-clamp-2 text-sm text-stone-600">{recipe.description}</p>
-        )}
+      <div className="min-w-0 flex-1">
+        <h2 className="truncate text-base font-semibold text-stone-900">{recipe.name}</h2>
+        <p className="truncate text-sm text-stone-500">
+          Voor {recipe.serves} personen
+          {recipe.description ? ` · ${recipe.description}` : ''}
+        </p>
       </div>
+      <span className="shrink-0 text-stone-300">›</span>
     </Link>
   );
 }

@@ -7,7 +7,7 @@ export function RecipeInstructionsView() {
   const steps = [...recipe.instructions].sort((a, b) => a.step - b.step);
 
   if (steps.length === 0) {
-    return <p className="text-stone-400">No instructions yet.</p>;
+    return <p className="text-stone-400">Nog geen instructies.</p>;
   }
 
   return (

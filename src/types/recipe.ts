@@ -12,14 +12,14 @@ export const UNITS = [
 export type Unit = (typeof UNITS)[number];
 
 export const UNIT_LABELS: Record<Unit, string> = {
-  SNIF: 'Snif',
-  TABLESPOON: 'Tablespoon',
-  SPOON: 'Spoon',
-  PIECE: 'Piece',
-  GRAMS: 'Grams',
-  MILLILITRES: 'Millilitres',
+  SNIF: 'Snufje',
+  TABLESPOON: 'Eetlepel',
+  SPOON: 'Lepel',
+  PIECE: 'Stuk',
+  GRAMS: 'Gram',
+  MILLILITRES: 'Milliliter',
   CM: 'Cm',
-  TO_TASTE: 'To taste',
+  TO_TASTE: 'Naar smaak',
 };
 
 export const NON_ADDITIVE_UNITS: ReadonlySet<Unit> = new Set(['SNIF', 'TO_TASTE']);
@@ -38,14 +38,14 @@ export const ACTIONS = [
 export type Action = (typeof ACTIONS)[number];
 
 export const ACTION_LABELS: Record<Action, string> = {
-  ADD_INGREDIENT: 'Add ingredient',
-  COOK: 'Cook',
-  CUT: 'Cut',
-  BAKE: 'Bake',
-  FRY: 'Fry',
-  WAIT: 'Wait',
-  WHISK: 'Whisk',
-  SERVE: 'Serve',
+  ADD_INGREDIENT: 'Ingrediënt toevoegen',
+  COOK: 'Koken',
+  CUT: 'Snijden',
+  BAKE: 'Bakken',
+  FRY: 'Braden',
+  WAIT: 'Wachten',
+  WHISK: 'Kloppen',
+  SERVE: 'Serveren',
 };
 
 export interface Ingredient {

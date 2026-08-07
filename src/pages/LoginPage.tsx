@@ -10,7 +10,7 @@ export function LoginPage() {
   const from = (location.state as { from?: string } | null)?.from ?? '/';
 
   useEffect(() => {
-    document.title = 'Sign in — Recipe Manager';
+    document.title = 'Inloggen — Receptenbeheer';
   }, []);
 
   if (token) {
@@ -28,8 +28,8 @@ export function LoginPage() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-stone-50 px-4">
       <div className="w-full max-w-sm rounded-2xl border border-stone-200 bg-white p-8 text-center shadow-sm">
-        <h1 className="mb-2 text-2xl font-semibold text-stone-900">Recipe Manager</h1>
-        <p className="mb-6 text-sm text-stone-500">Sign in with Google to view and manage your recipes.</p>
+        <h1 className="mb-2 text-2xl font-semibold text-stone-900">Receptenbeheer</h1>
+        <p className="mb-6 text-sm text-stone-500">Log in met Google om je recepten te bekijken en beheren.</p>
         <div className="flex justify-center">
           <GoogleLogin onSuccess={handleSuccess} onError={() => undefined} />
         </div>

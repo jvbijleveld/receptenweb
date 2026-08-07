@@ -3,8 +3,8 @@ import { ACTIONS, UNITS } from '../types/recipe';
 
 export const ingredientFormSchema = z.object({
   id: z.number().optional(),
-  ingredientName: z.string().min(1, 'Required'),
-  amount: z.coerce.number().int('Whole numbers only').min(0, 'Must be 0 or more'),
+  ingredientName: z.string().min(1, 'Verplicht'),
+  amount: z.coerce.number().int('Alleen hele getallen').min(0, 'Moet 0 of meer zijn'),
   unit: z.enum(UNITS),
 });
 
@@ -12,18 +12,18 @@ export const instructionFormSchema = z.object({
   id: z.number().optional(),
   step: z.coerce.number().int().min(1),
   action: z.enum(ACTIONS),
-  description: z.string().min(1, 'Required'),
-  duration: z.coerce.number().int('Whole numbers only').min(0, 'Must be 0 or more'),
+  description: z.string().min(1, 'Verplicht'),
+  duration: z.coerce.number().int('Alleen hele getallen').min(0, 'Moet 0 of meer zijn'),
   appliance: z.string(),
   ingredients: z.array(ingredientFormSchema),
 });
 
 export const recipeFormSchema = z.object({
   id: z.number().optional(),
-  name: z.string().min(1, 'Required'),
+  name: z.string().min(1, 'Verplicht'),
   description: z.string(),
-  serves: z.coerce.number().int('Whole numbers only').min(1, 'Must be at least 1'),
-  instructions: z.array(instructionFormSchema).min(1, 'Add at least one instruction'),
+  serves: z.coerce.number().int('Alleen hele getallen').min(1, 'Moet minstens 1 zijn'),
+  instructions: z.array(instructionFormSchema).min(1, 'Voeg minstens één instructie toe'),
 });
 
 export type RecipeFormValues = z.input<typeof recipeFormSchema>;

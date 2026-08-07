@@ -11,7 +11,9 @@
       "Read(//tmp/**)",
       "Bash(lsof -ti:5183)",
       "Bash(xargs -r kill)",
-      "Bash(curl -s -o /dev/null -w \"%{http_code}\\\\n\" http://localhost:5183/)"
+      "Bash(curl -s -o /dev/null -w \"%{http_code}\\\\n\" http://localhost:5183/)",
+      "Bash(xargs cat -n)",
+      "Bash(grep -rnE \">[A-Z][a-zA-Z ]{2,}<|placeholder=\\\\\"[A-Za-z]|aria-label=\\\\\"[A-Za-z]\" src --include=\"*.tsx\")"
     ]
   }
 }

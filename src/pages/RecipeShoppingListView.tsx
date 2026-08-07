@@ -9,7 +9,7 @@ export function RecipeShoppingListView() {
   const items = useMemo(() => aggregateIngredients(recipe), [recipe]);
 
   if (items.length === 0) {
-    return <p className="text-stone-400">No ingredients yet.</p>;
+    return <p className="text-stone-400">Nog geen ingrediënten.</p>;
   }
 
   return <ul className="space-y-2">{items.map((item) => <ShoppingListRow key={`${item.ingredientName}-${item.unit}`} item={item} />)}</ul>;

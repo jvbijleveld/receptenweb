@@ -16,3 +16,7 @@ export function createRecipe(recipe: Recipe): Promise<Recipe> {
 export function updateRecipe(recipeId: number, recipe: Recipe): Promise<Recipe> {
   return apiClient.post<Recipe>(`/recipe/${recipeId}`, recipe);
 }
+
+export function markRecipeAsMade(recipeId: number): Promise<void> {
+  return apiClient.post<void>(`/recipe/${recipeId}/made`, undefined);
+}
