@@ -3,6 +3,8 @@ import { createRoot } from 'react-dom/client';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { GoogleOAuthProvider } from '@react-oauth/google';
 import { AuthProvider } from './auth/AuthContext';
+import '@fontsource/patrick-hand';
+import '@fontsource/caveat-brush';
 import './index.css';
 import App from './App.tsx';
 

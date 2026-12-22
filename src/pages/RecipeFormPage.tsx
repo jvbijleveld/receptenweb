@@ -1,10 +1,13 @@
 import { useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { FormProvider, useFieldArray, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useRecipe } from '../hooks/useRecipe';
 import { useCreateRecipe } from '../hooks/useCreateRecipe';
+import { useDeleteRecipe } from '../hooks/useDeleteRecipe';
+import { useAuth } from '../auth/AuthContext';
 import { useUpdateRecipe } from '../hooks/useUpdateRecipe';
+import { Notebook } from '../components/Notebook';
 import { InstructionAccordionItem } from '../components/InstructionAccordionItem';
 import {
   emptyInstruction,
@@ -22,14 +25,15 @@ const DEFAULT_VALUES: RecipeFormValues = {
 };
 
 export function RecipeFormPage() {
-  const { recipeId } = useParams();
+  const { recipeId: editId } = useParams();
   const navigate = useNavigate();
-  const isEditMode = recipeId !== undefined;
-  const editId = isEditMode ? Number(recipeId) : undefined;
+  const isEditMode = editId !== undefined;
 
-  const { data: existingRecipe, isLoading } = useRecipe(editId ?? Number.NaN);
+  const { data: existingRecipe, isLoading } = useRecipe(editId);
   const createMutation = useCreateRecipe();
-  const updateMutation = useUpdateRecipe(editId ?? -1);
+  const updateMutation = useUpdateRecipe(editId ?? '');
+  const deleteMutation = useDeleteRecipe(editId ?? '');
+  const { profile } = useAuth();
 
   const methods = useForm<RecipeFormValues, unknown, RecipeFormOutput>({
     resolver: zodResolver(recipeFormSchema),
@@ -45,7 +49,11 @@ export function RecipeFormPage() {
   const [expandedIndex, setExpandedIndex] = useState<number | null>(0);
 
   if (isEditMode && isLoading) {
-    return <p className="mx-auto max-w-3xl px-4 py-6 text-stone-500">Recept laden…</p>;
+    return (
+      <Notebook>
+        <p className="text-pencil">Recept laden…</p>
+      </Notebook>
+    );
   }
 
   async function onSubmit(values: RecipeFormOutput) {
@@ -57,7 +65,7 @@ export function RecipeFormPage() {
       })),
     };
 
-    if (isEditMode && editId !== undefined) {
+    if (isEditMode) {
       await updateMutation.mutateAsync(payload);
       navigate(`/recipes/${editId}/description`);
     } else {
@@ -76,88 +84,94 @@ export function RecipeFormPage() {
     setExpandedIndex((current) => (current === index ? null : current));
   }
 
-  const isSaving = createMutation.isPending || updateMutation.isPending;
+  function handleDelete() {
+    if (window.confirm(`Weet je het zeker? "${existingRecipe?.name}" wordt definitief verwijderd.`)) {
+      deleteMutation.mutate(undefined, { onSuccess: () => navigate('/', { replace: true }) });
+    }
+  }
+
+  const isSaving = createMutation.isPending || updateMutation.isPending || deleteMutation.isPending;
+  // De API controleert dit ook; hier voorkomt het alleen een knop die niets kan.
+  const isOwner = Boolean(profile?.email) && existingRecipe?.createdBy === profile?.email;
+
+  const deleteAction = isEditMode && isOwner && (
+    <>
+      <button
+        type="button"
+        onClick={handleDelete}
+        disabled={isSaving}
+        className="btn btn-danger max-lg:w-full"
+      >
+        {deleteMutation.isPending ? 'Verwijderen…' : 'Recept verwijderen'}
+      </button>
+      {deleteMutation.isError && (
+        <p className="error" role="alert">
+          Kon het recept niet verwijderen. Probeer het opnieuw.
+        </p>
+      )}
+    </>
+  );
+
+  const { errors } = methods.formState;
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-6">
-      <h1 className="mb-4 text-2xl font-semibold text-stone-900">
-        {isEditMode ? 'Recept bewerken' : 'Nieuw recept'}
-      </h1>
+    <FormProvider {...methods}>
+      <form onSubmit={methods.handleSubmit(onSubmit)}>
+        <Notebook
+          right={
+            <>
+              <h2 className="text-2xl leading-(--line)">Instructies</h2>
+              {errors.instructions?.message && <p className="error">{errors.instructions.message}</p>}
+              <div className="mt-(--line)">
+                {fields.map((field, index) => (
+                  <InstructionAccordionItem
+                    key={field.id}
+                    instructionIndex={index}
+                    isExpanded={expandedIndex === index}
+                    onToggle={() => setExpandedIndex((current) => (current === index ? null : index))}
+                    onRemove={() => handleRemoveInstruction(index)}
+                  />
+                ))}
+              </div>
+              <button type="button" onClick={handleAddInstruction} className="btn btn-secondary">
+                + Instructie toevoegen
+              </button>
+              {/* Op smalle schermen hoort opslaan onderaan, na de instructies. */}
+              <button type="submit" disabled={isSaving} className="btn btn-primary w-full lg:hidden">
+                {isSaving && !deleteMutation.isPending ? 'Opslaan…' : 'Recept opslaan'}
+              </button>
+              <div className="lg:hidden">{deleteAction}</div>
+            </>
+          }
+        >
+          <Link to={isEditMode ? `/recipes/${editId}` : '/'} className="link">
+            ← {isEditMode ? 'Terug naar recept' : 'Alle recepten'}
+          </Link>
+          <h1 className="title my-(--line)">{isEditMode ? 'Recept bewerken' : 'Nieuw recept'}</h1>
 
-      <FormProvider {...methods}>
-        <form onSubmit={methods.handleSubmit(onSubmit)} className="space-y-5">
-          <div>
-            <label className="mb-1 block text-xs font-medium text-stone-500">Naam</label>
-            <input
-              {...methods.register('name')}
-              className="min-h-11 w-full rounded-md border border-stone-300 px-3 text-sm focus:border-orange-400 focus:outline-none"
-            />
-            {methods.formState.errors.name && (
-              <p className="mt-1 text-xs text-red-600">{methods.formState.errors.name.message}</p>
-            )}
-          </div>
+          <label className="block">
+            <span className="label">Naam</span>
+            <input {...methods.register('name')} className="field" />
+          </label>
+          {errors.name && <p className="error">{errors.name.message}</p>}
 
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="mb-1 block text-xs font-medium text-stone-500">Aantal personen</label>
-              <input
-                type="number"
-                {...methods.register('serves')}
-                className="min-h-11 w-full rounded-md border border-stone-300 px-3 text-sm focus:border-orange-400 focus:outline-none"
-              />
-              {methods.formState.errors.serves && (
-                <p className="mt-1 text-xs text-red-600">{methods.formState.errors.serves.message}</p>
-              )}
-            </div>
-          </div>
+          <label className="mt-(--line) block w-40">
+            <span className="label">Aantal personen</span>
+            <input type="number" {...methods.register('serves')} className="field" />
+          </label>
+          {errors.serves && <p className="error">{errors.serves.message}</p>}
 
-          <div>
-            <label className="mb-1 block text-xs font-medium text-stone-500">Beschrijving</label>
-            <textarea
-              {...methods.register('description')}
-              rows={3}
-              className="w-full rounded-md border border-stone-300 px-3 py-2 text-sm focus:border-orange-400 focus:outline-none"
-            />
-          </div>
+          <label className="my-(--line) block">
+            <span className="label">Beschrijving</span>
+            <textarea {...methods.register('description')} rows={3} className="field" />
+          </label>
 
-          <div>
-            <div className="mb-2 flex items-center justify-between">
-              <label className="text-xs font-medium text-stone-500">Instructies</label>
-              {methods.formState.errors.instructions?.message && (
-                <p className="text-xs text-red-600">
-                  {methods.formState.errors.instructions.message}
-                </p>
-              )}
-            </div>
-            <div className="space-y-2">
-              {fields.map((field, index) => (
-                <InstructionAccordionItem
-                  key={field.id}
-                  instructionIndex={index}
-                  isExpanded={expandedIndex === index}
-                  onToggle={() => setExpandedIndex((current) => (current === index ? null : index))}
-                  onRemove={() => handleRemoveInstruction(index)}
-                />
-              ))}
-            </div>
-            <button
-              type="button"
-              onClick={handleAddInstruction}
-              className="mt-2 min-h-11 rounded-md border border-dashed border-stone-300 px-3 text-sm text-stone-600 hover:border-orange-400 hover:text-orange-700"
-            >
-              + Instructie toevoegen
-            </button>
-          </div>
-
-          <button
-            type="submit"
-            disabled={isSaving}
-            className="min-h-11 w-full rounded-lg bg-orange-600 px-4 text-sm font-medium text-white hover:bg-orange-700 disabled:opacity-50"
-          >
-            {isSaving ? 'Opslaan…' : 'Recept opslaan'}
+          <button type="submit" disabled={isSaving} className="btn btn-primary max-lg:hidden">
+            {isSaving && !deleteMutation.isPending ? 'Opslaan…' : 'Recept opslaan'}
           </button>
-        </form>
-      </FormProvider>
-    </div>
+          <div className="max-lg:hidden">{deleteAction}</div>
+        </Notebook>
+      </form>
+    </FormProvider>
   );
 }

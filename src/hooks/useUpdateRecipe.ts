@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { updateRecipe } from '../api/recipes';
 import type { Recipe } from '../types/recipe';
 
-export function useUpdateRecipe(recipeId: number) {
+export function useUpdateRecipe(recipeId: string) {
   const queryClient = useQueryClient();
 
   return useMutation({

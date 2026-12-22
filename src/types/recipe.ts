@@ -49,14 +49,14 @@ export const ACTION_LABELS: Record<Action, string> = {
 };
 
 export interface Ingredient {
-  id?: number;
+  id?: string;
   ingredientName: string;
   amount: number;
   unit: Unit;
 }
 
 export interface Instruction {
-  id?: number;
+  id?: string;
   step: number;
   action: Action;
   description: string;
@@ -66,9 +66,17 @@ export interface Instruction {
 }
 
 export interface Recipe {
-  id?: number;
+  id?: string;
   name: string;
   description: string;
   serves: number;
+  /** E-mailadres van de eigenaar; de API vult dit in. */
+  createdBy?: string | null;
   instructions: Instruction[];
+}
+
+export interface MadeSummary {
+  count: number;
+  /** Lokale tijd van de server, zonder tijdzone; null als het recept nog niet gekookt is. */
+  lastMadeAt: string | null;
 }

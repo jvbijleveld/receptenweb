@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { GoogleLogin, type CredentialResponse } from '@react-oauth/google';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { Notebook } from '../components/Notebook';
 import { useAuth } from '../auth/AuthContext';
 
 export function LoginPage() {
@@ -26,14 +27,12 @@ export function LoginPage() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-stone-50 px-4">
-      <div className="w-full max-w-sm rounded-2xl border border-stone-200 bg-white p-8 text-center shadow-sm">
-        <h1 className="mb-2 text-2xl font-semibold text-stone-900">Receptenbeheer</h1>
-        <p className="mb-6 text-sm text-stone-500">Log in met Google om je recepten te bekijken en beheren.</p>
-        <div className="flex justify-center">
-          <GoogleLogin onSuccess={handleSuccess} onError={() => undefined} />
-        </div>
-      </div>
-    </div>
+    <Notebook>
+      <h1 className="title my-(--line)">Receptenbeheer</h1>
+      <p className="marker-note mb-(--line) -rotate-2">
+        Log in met Google om je recepten te bekijken en beheren.
+      </p>
+      <GoogleLogin onSuccess={handleSuccess} onError={() => undefined} />
+    </Notebook>
   );
 }

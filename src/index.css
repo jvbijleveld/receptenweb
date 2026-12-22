@@ -1,11 +1,411 @@
 @import "tailwindcss";
 
-html,
-body,
-#root {
-  min-height: 100%;
+/*
+ * Ontwerp: het handgeschreven receptenschrift (zie lib/).
+ * Alles staat op de regels van het papier: verticale maten zijn een veelvoud
+ * van --line, anders loopt de tekst uit de pas met de lijntjes.
+ */
+@theme {
+  --font-hand: "Patrick Hand", "Comic Sans MS", cursive;
+  --font-marker: "Caveat Brush", "Patrick Hand", cursive;
+
+  --color-paper: #f4f1ea;
+  --color-rule: #c3c6d1;
+  --color-ink: #23264f;
+  --color-pencil: #5d6076;
+  --color-marker: #17699b;
+  --color-marker-dark: #10527b;
+  --color-redpen: #c2244c;
+}
+
+:root {
+  --line: 2.25rem;
+  --margin: 3rem;
+  --binding: 2.25rem;
+  --gutter: 0.75rem;
+}
+
+/* Heel smalle telefoons */
+@media (max-width: 22.5rem) {
+  :root {
+    --margin: 2.25rem;
+    --binding: 1.75rem;
+    --gutter: 0.5rem;
+  }
+}
+
+@media (min-width: 64rem) {
+  :root {
+    --margin: 4rem;
+    --binding: 5rem;
+    --gutter: 1.5rem;
+  }
+}
+
+/* Grote schermen: het hele schrift groeit mee. */
+@media (min-width: 100rem) {
+  html {
+    font-size: 118.75%;
+  }
 }
 
 body {
   margin: 0;
+  min-height: 100dvh;
+  color: var(--color-ink);
+  font-family: var(--font-hand);
+  font-size: 1.3rem;
+  line-height: var(--line);
+  /* granieten aanrechtblad */
+  background: #3d3b39
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.55' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .75 0 0 0 0 .72 0 0 0 0 .68 1.6 0 0 0 -.75'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23n)' opacity='.55'/%3E%3C/svg%3E");
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-marker);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+@layer components {
+  /* ---------- schrift ---------- */
+  .notebook {
+    position: relative;
+    min-height: calc(100dvh - 0.75rem);
+    margin-top: 0.75rem;
+    padding-right: var(--binding);
+    border-radius: 0.5rem 0.5rem 0 0;
+    background-color: var(--color-paper);
+    background-image: linear-gradient(
+      to bottom,
+      transparent calc(var(--line) - 1px),
+      var(--color-rule) calc(var(--line) - 1px)
+    );
+    background-size: 100% var(--line);
+    background-position: 0 -0.4rem;
+    box-shadow: 0 0 2.5rem rgb(0 0 0 / 0.5);
+  }
+
+  /* kantlijn, over de volle hoogte van het blad */
+  .notebook::before,
+  .notebook-spread::after {
+    content: "";
+    position: absolute;
+    inset-block: 0;
+    left: calc(var(--margin) - 0.5rem);
+    width: 1px;
+    background: rgb(194 36 76 / 0.35);
+    pointer-events: none;
+  }
+  .notebook-spread::after {
+    display: none;
+  }
+
+  .notebook-page {
+    min-width: 0;
+    padding: 0 var(--gutter) var(--line) var(--margin);
+  }
+  .notebook-page:first-of-type {
+    padding-top: var(--line);
+  }
+
+  .notebook-binding {
+    position: absolute;
+    inset-block: 0;
+    right: 0;
+    width: var(--binding);
+    overflow: hidden;
+    border-left: 1px dashed rgb(93 96 118 / 0.35);
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='36'%3E%3Ccircle cx='14' cy='18' r='6' fill='%233d3b39'/%3E%3Ccircle cx='66' cy='18' r='6' fill='%233d3b39'/%3E%3Cpath d='M14 17C24 5 56 5 66 17M14 21C24 9 56 9 66 21' fill='none' stroke='%23161616' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E")
+      0 0 / 5rem var(--line) repeat-y;
+    pointer-events: none;
+  }
+
+  .notebook-single {
+    max-width: 44rem;
+    margin-inline: auto;
+  }
+  .notebook-single .notebook-binding {
+    width: 2.25rem;
+  }
+
+  @media (min-width: 64rem) {
+    .notebook {
+      width: min(100% - 4rem, 84rem);
+      min-height: calc(100dvh - 4rem);
+      margin: 2rem auto;
+      border-radius: 0.5rem;
+      /* losse blaadjes die onder het schrift uitsteken */
+      box-shadow:
+        5px 5px 0 -1px #dcd7cc,
+        -5px 4px 0 -1px #e6e1d6,
+        0 1.5rem 3.5rem rgb(0 0 0 / 0.6);
+    }
+    .notebook-spread {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      column-gap: var(--binding);
+      padding-right: 0;
+    }
+    .notebook-spread::after {
+      display: block;
+      left: calc(50% + var(--binding) / 2 + var(--margin) - 0.5rem);
+    }
+    .notebook-spread .notebook-binding {
+      left: 50%;
+      right: auto;
+      translate: -50% 0;
+      border-right: 1px dashed rgb(93 96 118 / 0.35);
+      background-color: rgb(35 38 79 / 0.05);
+    }
+    .notebook-page,
+    .notebook-page:first-of-type {
+      padding-top: calc(var(--line) * 2);
+      padding-bottom: calc(var(--line) * 2);
+    }
+  }
+
+  /* ---------- pennen en stiften ---------- */
+  .title {
+    font-size: 2.1rem;
+    line-height: calc(var(--line) * 1);
+    overflow-wrap: anywhere;
+    text-decoration: underline 3px var(--color-redpen);
+    text-underline-offset: 0.3rem;
+    text-decoration-skip-ink: none;
+  }
+
+  .marker-note {
+    color: var(--color-marker);
+    font-family: var(--font-marker);
+    font-size: 1.5rem;
+    white-space: pre-line;
+    overflow-wrap: break-word;
+  }
+
+  /* met blauwe stift omcirkeld */
+  .circled {
+    display: inline-block;
+    padding-inline: 1.1rem;
+    white-space: nowrap;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 40' preserveAspectRatio='none'%3E%3Cpath d='M66 4C34 0 4 8 3 21C2 34 30 38 55 37C80 36 98 29 97 17C96 6 74 2 48 5' fill='none' stroke='%2317699b' stroke-width='3' stroke-linecap='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E")
+      center / 100% 100% no-repeat;
+  }
+
+  /* nummers, vinkjes en letters staan links van de kantlijn */
+  .in-margin {
+    position: absolute;
+    left: calc(var(--margin) * -1);
+    width: calc(var(--margin) - 0.5rem);
+    display: flex;
+    justify-content: center;
+  }
+
+  /* ---------- knoppen: samen met hun marge precies twee regels hoog ---------- */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 2.75rem;
+    margin-block: calc((var(--line) * 2 - 2.75rem) / 2);
+    padding-inline: clamp(0.6rem, 2.8vw, 1.1rem);
+    border: 2px solid var(--color-marker);
+    border-radius: 1.1rem 0.8rem 1.2rem 0.7rem / 0.8rem 1.2rem 0.7rem 1.1rem;
+    line-height: 1.2;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background-color 0.15s;
+  }
+  .btn:disabled {
+    opacity: 0.55;
+    cursor: default;
+  }
+  .btn-primary {
+    background: var(--color-marker);
+    color: #fff;
+  }
+  .btn-primary:hover:not(:disabled) {
+    background: var(--color-marker-dark);
+  }
+  .btn-secondary {
+    background: var(--color-paper);
+    color: var(--color-marker);
+  }
+  .btn-secondary:hover {
+    background: #e3ecf0;
+  }
+
+  .btn-danger {
+    border-color: var(--color-redpen);
+    background: var(--color-paper);
+    color: var(--color-redpen);
+  }
+  .btn-danger:hover:not(:disabled) {
+    background: #f6e1e4;
+  }
+
+  .link {
+    color: var(--color-pencil);
+    cursor: pointer;
+  }
+  .link:hover {
+    color: var(--color-ink);
+    text-decoration: underline;
+  }
+
+  .remove {
+    width: 2.75rem;
+    height: var(--line);
+    flex-shrink: 0;
+    color: var(--color-pencil);
+    cursor: pointer;
+  }
+  .remove:hover {
+    color: var(--color-redpen);
+  }
+
+  /* ---------- kookwizard: een vel dat van onderen omhoog komt ---------- */
+  .wizard {
+    position: fixed;
+    inset: auto 0 0;
+    flex-direction: column;
+    width: 100%;
+    max-width: 48rem;
+    height: calc(100dvh - 1.5rem);
+    max-height: 60rem;
+    margin: 0 auto;
+    padding: 0;
+    border: 0;
+    border-radius: 1rem 1rem 0 0;
+    color: var(--color-ink);
+    background: var(--color-paper);
+    box-shadow: 0 0 2.5rem rgb(0 0 0 / 0.6);
+    animation: wizard-up 0.35s cubic-bezier(0.2, 0.8, 0.3, 1);
+  }
+  .wizard[open] {
+    display: flex;
+  }
+  .wizard::backdrop {
+    background: rgb(20 18 16 / 0.6);
+    animation: wizard-fade 0.35s;
+  }
+  html:has(.wizard[open]) {
+    overflow: hidden;
+  }
+  @keyframes wizard-up {
+    from {
+      transform: translateY(100%);
+    }
+  }
+  @keyframes wizard-fade {
+    from {
+      opacity: 0;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .wizard,
+    .wizard::backdrop {
+      animation: none;
+    }
+  }
+
+  .wizard-bar {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: 0.75rem;
+    padding-inline: var(--gutter);
+  }
+  footer.wizard-bar {
+    border-top: 1px solid var(--color-rule);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  header.wizard-bar {
+    padding-block: 0.4rem;
+    padding-left: var(--margin);
+  }
+  .wizard-progress {
+    flex-shrink: 0;
+    width: 100%;
+    height: 4px;
+    appearance: none;
+    border: 0;
+    background: var(--color-rule);
+  }
+  .wizard-progress::-webkit-progress-bar {
+    background: var(--color-rule);
+  }
+  .wizard-progress::-webkit-progress-value {
+    background: var(--color-redpen);
+    transition: width 0.25s;
+  }
+  .wizard-progress::-moz-progress-bar {
+    background: var(--color-redpen);
+  }
+
+  /* gelinieerd en met kantlijn; de lijntjes scrollen mee met de tekst */
+  .wizard-page {
+    flex: 1;
+    overflow-y: auto;
+    padding: var(--line) var(--gutter) var(--line) var(--margin);
+    touch-action: pan-y pinch-zoom;
+    background:
+      linear-gradient(rgb(194 36 76 / 0.35), rgb(194 36 76 / 0.35)) calc(var(--margin) - 0.5rem) 0 /
+        1px 100% no-repeat,
+      linear-gradient(
+          to bottom,
+          transparent calc(var(--line) - 1px),
+          var(--color-rule) calc(var(--line) - 1px)
+        )
+        0 -0.4rem / 100% var(--line) local;
+  }
+
+  /* ---------- invullen op de regel ---------- */
+  .label {
+    display: block;
+    color: var(--color-pencil);
+    font-size: 1.1rem;
+  }
+  .field {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    height: var(--line);
+    padding: 0 0.4rem;
+    border-radius: 0;
+    background-color: rgb(255 255 255 / 0.55);
+    box-shadow: inset 0 -2px 0 var(--color-pencil);
+    line-height: var(--line);
+  }
+  .field::placeholder {
+    color: var(--color-pencil);
+    opacity: 0.85;
+  }
+  .field:focus {
+    outline: none;
+    background-color: #fff;
+    box-shadow: inset 0 -3px 0 var(--color-marker);
+  }
+  textarea.field {
+    height: auto;
+    resize: vertical;
+  }
+  .error {
+    color: var(--color-redpen);
+    font-size: 1.1rem;
+  }
+
+  .tick {
+    appearance: none;
+    width: 1.35rem;
+    height: 1.35rem;
+    border: 2px solid var(--color-ink);
+    border-radius: 0.35rem 0.25rem 0.4rem 0.2rem;
+    cursor: pointer;
+  }
+  .tick:checked {
+    border-color: var(--color-marker);
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M3 11l5 6L18 2' fill='none' stroke='%2317699b' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+      center / 100% no-repeat;
+  }
 }

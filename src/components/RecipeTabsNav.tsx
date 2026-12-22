@@ -3,21 +3,19 @@ import { NavLink } from 'react-router-dom';
 const TABS = [
   { to: 'description', label: 'Beschrijving' },
   { to: 'instructions', label: 'Instructies' },
-  { to: 'shopping-list', label: 'Boodschappenlijst' },
+  { to: 'shopping-list', label: 'Boodschappen' },
 ];
 
 export function RecipeTabsNav() {
   return (
-    <nav className="flex gap-1 border-b border-stone-200">
+    <nav className="mb-(--line) flex justify-between gap-2">
       {TABS.map((tab) => (
         <NavLink
           key={tab.to}
           to={tab.to}
           className={({ isActive }) =>
-            `flex-1 min-h-11 px-3 py-3 text-center text-sm font-medium border-b-2 transition ${
-              isActive
-                ? 'border-orange-600 text-orange-700'
-                : 'border-transparent text-stone-500 hover:text-stone-700'
+            `py-1.5 -my-1.5 text-[clamp(0.95rem,4.9vw,1.3rem)] decoration-3 underline-offset-[0.35rem] ${
+              isActive ? 'text-ink underline decoration-redpen' : 'text-pencil hover:text-ink'
             }`
           }
         >

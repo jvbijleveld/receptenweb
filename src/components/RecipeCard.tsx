@@ -5,21 +5,21 @@ export function RecipeCard({ recipe }: { recipe: Recipe }) {
   const initial = recipe.name.trim().charAt(0).toUpperCase() || '?';
 
   return (
-    <Link
-      to={`/recipes/${recipe.id}`}
-      className="flex min-h-11 items-center gap-3 bg-white px-4 py-3 transition hover:bg-stone-50"
-    >
-      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-orange-100 text-sm font-semibold text-orange-700">
-        {initial}
-      </div>
-      <div className="min-w-0 flex-1">
-        <h2 className="truncate text-base font-semibold text-stone-900">{recipe.name}</h2>
-        <p className="truncate text-sm text-stone-500">
-          Voor {recipe.serves} personen
-          {recipe.description ? ` · ${recipe.description}` : ''}
-        </p>
-      </div>
-      <span className="shrink-0 text-stone-300">›</span>
-    </Link>
+    <li>
+      <Link to={`/recipes/${recipe.id}`} className="group relative block">
+        <span className="in-margin font-marker text-2xl leading-(--line) text-marker" aria-hidden="true">
+          {initial}
+        </span>
+        <span className="flex items-baseline justify-between gap-3">
+          <span className="truncate text-2xl leading-(--line) decoration-redpen decoration-2 underline-offset-4 group-hover:underline">
+            {recipe.name}
+          </span>
+          <span className="shrink-0 text-marker">{recipe.serves} pers</span>
+        </span>
+        <span className="block h-(--line) truncate text-lg leading-(--line) text-pencil">
+          {recipe.description}
+        </span>
+      </Link>
+    </li>
   );
 }

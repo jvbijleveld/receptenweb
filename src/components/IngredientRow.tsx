@@ -22,26 +22,23 @@ export function IngredientRow({
     errors.instructions?.[instructionIndex]?.ingredients?.[ingredientIndex];
 
   return (
-    <div className="flex flex-wrap items-start gap-2 rounded-lg bg-stone-50 p-2">
-      <div className="min-w-0 flex-1">
-        <input
-          {...register(`${namePrefix}.ingredientName`)}
-          placeholder="Ingrediënt"
-          className="min-h-11 w-full rounded-md border border-stone-300 px-2 text-sm focus:border-orange-400 focus:outline-none"
-        />
-        {ingredientErrors?.ingredientName && (
-          <p className="mt-1 text-xs text-red-600">{ingredientErrors.ingredientName.message}</p>
-        )}
-      </div>
+    <div className="mb-(--line) flex flex-wrap gap-x-2 sm:mb-0">
+      <input
+        {...register(`${namePrefix}.ingredientName`)}
+        placeholder="Ingrediënt"
+        aria-label="Ingrediënt"
+        className="field basis-full sm:flex-1 sm:basis-0"
+      />
       <input
         type="number"
         {...register(`${namePrefix}.amount`)}
-        placeholder="Hvh"
-        className="min-h-11 w-20 rounded-md border border-stone-300 px-2 text-sm focus:border-orange-400 focus:outline-none"
+        aria-label="Hoeveelheid"
+        className="field w-18"
       />
       <select
         {...register(`${namePrefix}.unit`)}
-        className="min-h-11 rounded-md border border-stone-300 px-2 text-sm focus:border-orange-400 focus:outline-none"
+        aria-label="Eenheid"
+        className="field w-auto flex-1 sm:w-30 sm:flex-none"
       >
         {UNITS.map((unit) => (
           <option key={unit} value={unit}>
@@ -49,14 +46,15 @@ export function IngredientRow({
           </option>
         ))}
       </select>
-      <button
-        type="button"
-        onClick={onRemove}
-        className="flex min-h-11 items-center px-2 text-sm text-stone-400 hover:text-red-600"
-        aria-label="Ingrediënt verwijderen"
-      >
+      <button type="button" onClick={onRemove} className="remove" aria-label="Ingrediënt verwijderen">
         ✕
       </button>
+      {ingredientErrors?.ingredientName && (
+        <p className="error basis-full">{ingredientErrors.ingredientName.message}</p>
+      )}
+      {ingredientErrors?.amount && (
+        <p className="error basis-full">{ingredientErrors.amount.message}</p>
+      )}
     </div>
   );
 }

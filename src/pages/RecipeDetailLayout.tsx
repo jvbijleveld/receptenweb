@@ -1,7 +1,16 @@
+import { useState } from 'react';
 import { Link, Outlet, useParams } from 'react-router-dom';
 import { useRecipe } from '../hooks/useRecipe';
+import { useMadeSummary } from '../hooks/useMadeSummary';
 import { useMarkRecipeMade } from '../hooks/useMarkRecipeMade';
+import { useIsSpread } from '../hooks/useIsSpread';
+import { CookingWizard } from '../components/CookingWizard';
+import { InstructionList } from '../components/InstructionList';
+import { Notebook } from '../components/Notebook';
+import { RecipeNote } from '../components/RecipeNote';
+import { ShoppingList } from '../components/ShoppingList';
 import { RecipeTabsNav } from '../components/RecipeTabsNav';
+import { formatMadeSummary } from '../utils/formatMadeSummary';
 import type { Recipe } from '../types/recipe';
 
 export interface RecipeOutletContext {
@@ -9,10 +18,12 @@ export interface RecipeOutletContext {
 }
 
 export function RecipeDetailLayout() {
-  const { recipeId } = useParams();
-  const id = Number(recipeId);
+  const { recipeId: id = '' } = useParams();
   const { data: recipe, isLoading, isError } = useRecipe(id);
+  const isSpread = useIsSpread();
+  const [isCooking, setIsCooking] = useState(false);
   const markAsMade = useMarkRecipeMade(id);
+  const { data: madeSummary } = useMadeSummary(id);
 
   function handleMarkAsMade() {
     if (window.confirm('Weet je zeker dat je dit recept als gekookt wilt markeren?')) {
@@ -21,45 +32,86 @@ export function RecipeDetailLayout() {
   }
 
   if (isLoading) {
-    return <p className="mx-auto max-w-3xl px-4 py-6 text-stone-500">Recept laden…</p>;
+    return (
+      <Notebook>
+        <p className="text-pencil">Recept laden…</p>
+      </Notebook>
+    );
   }
 
   if (isError || !recipe) {
-    return <p className="mx-auto max-w-3xl px-4 py-6 text-red-600">Kon dit recept niet laden.</p>;
+    return (
+      <Notebook>
+        <p className="text-redpen">Kon dit recept niet laden.</p>
+        <Link to="/" className="link">
+          ← Alle recepten
+        </Link>
+      </Notebook>
+    );
+  }
+
+  const header = (
+    <>
+      <div className="mb-(--line) flex items-start justify-between gap-3">
+        <Link to="/" className="link">
+          ← Alle recepten
+        </Link>
+        <span className="circled">{recipe.serves} pers</span>
+      </div>
+      <h1 className="title">{recipe.name}</h1>
+      {/* Houdt de regel vast tijdens het laden, zodat de knoppen niet verspringen. */}
+      <p className="min-h-(--line) text-lg leading-(--line) text-pencil" aria-live="polite">
+        {madeSummary && formatMadeSummary(madeSummary)}
+      </p>
+      <div className="mb-(--line) flex flex-wrap gap-x-2 lg:mb-0">
+        {recipe.instructions.length > 0 && (
+          <button type="button" onClick={() => setIsCooking(true)} className="btn btn-primary">
+            Koken
+          </button>
+        )}
+        <button
+          type="button"
+          onClick={handleMarkAsMade}
+          disabled={markAsMade.isPending}
+          className="btn btn-secondary"
+        >
+          Gekookt!
+        </button>
+        <Link to={`/recipes/${id}/edit`} className="btn btn-secondary">
+          Bewerken
+        </Link>
+      </div>
+      {isCooking && (
+        <CookingWizard recipe={recipe} recipeId={id} onClose={() => setIsCooking(false)} />
+      )}
+    </>
+  );
+
+  if (isSpread) {
+    return (
+      <Notebook
+        right={
+          <>
+            <h2 className="mb-(--line) text-2xl leading-(--line)">Instructies</h2>
+            <InstructionList recipe={recipe} />
+          </>
+        }
+      >
+        {header}
+        <div className="mt-(--line)">
+          <RecipeNote description={recipe.description} />
+        </div>
+        <h2 className="mt-(--line) text-2xl leading-(--line)">Ingrediënten</h2>
+        <ShoppingList recipe={recipe} />
+      </Notebook>
+    );
   }
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-6">
-      <div className="mb-4 flex items-center justify-between gap-3">
-        <div className="min-w-0">
-          <Link to="/" className="text-sm text-stone-500 hover:text-stone-700">
-            ← Alle recepten
-          </Link>
-          <h1 className="truncate text-2xl font-semibold text-stone-900">{recipe.name}</h1>
-        </div>
-        <div className="flex shrink-0 items-center gap-2">
-          <button
-            type="button"
-            onClick={handleMarkAsMade}
-            disabled={markAsMade.isPending}
-            className="flex min-h-11 items-center rounded-lg bg-orange-600 px-4 text-sm font-medium text-white hover:bg-orange-700 disabled:opacity-50"
-          >
-            Gekookt!
-          </button>
-          <Link
-            to={`/recipes/${id}/edit`}
-            className="flex min-h-11 items-center rounded-lg border border-stone-300 px-4 text-sm font-medium text-stone-700 hover:bg-stone-100"
-          >
-            Bewerken
-          </Link>
-        </div>
-      </div>
-
+    <Notebook>
+      {header}
       <RecipeTabsNav />
-
-      <div className="pt-4">
-        <Outlet context={{ recipe } satisfies RecipeOutletContext} />
-      </div>
-    </div>
+      <Outlet context={{ recipe } satisfies RecipeOutletContext} />
+    </Notebook>
   );
 }

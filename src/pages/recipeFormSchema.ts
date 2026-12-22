@@ -2,14 +2,14 @@ import { z } from 'zod';
 import { ACTIONS, UNITS } from '../types/recipe';
 
 export const ingredientFormSchema = z.object({
-  id: z.number().optional(),
+  id: z.string().optional(),
   ingredientName: z.string().min(1, 'Verplicht'),
   amount: z.coerce.number().int('Alleen hele getallen').min(0, 'Moet 0 of meer zijn'),
   unit: z.enum(UNITS),
 });
 
 export const instructionFormSchema = z.object({
-  id: z.number().optional(),
+  id: z.string().optional(),
   step: z.coerce.number().int().min(1),
   action: z.enum(ACTIONS),
   description: z.string().min(1, 'Verplicht'),
@@ -19,7 +19,7 @@ export const instructionFormSchema = z.object({
 });
 
 export const recipeFormSchema = z.object({
-  id: z.number().optional(),
+  id: z.string().optional(),
   name: z.string().min(1, 'Verplicht'),
   description: z.string(),
   serves: z.coerce.number().int('Alleen hele getallen').min(1, 'Moet minstens 1 zijn'),
