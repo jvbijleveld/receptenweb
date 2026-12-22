@@ -81,6 +81,11 @@ export function RecipeDetailLayout() {
           Bewerken
         </Link>
       </div>
+      {markAsMade.isError && (
+        <p className="error" role="alert">
+          Kon het recept niet als gekookt markeren. Probeer het opnieuw.
+        </p>
+      )}
       {isCooking && (
         <CookingWizard recipe={recipe} recipeId={id} onClose={() => setIsCooking(false)} />
       )}

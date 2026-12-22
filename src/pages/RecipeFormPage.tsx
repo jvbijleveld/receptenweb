@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { FormProvider, useFieldArray, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -35,10 +35,20 @@ export function RecipeFormPage() {
   const deleteMutation = useDeleteRecipe(editId ?? '');
   const { profile } = useAuth();
 
+  // Opslaan nummert de stappen op volgorde van het formulier, dus die moet kloppen met `step`.
+  const existingValues = useMemo(
+    () =>
+      existingRecipe && {
+        ...existingRecipe,
+        instructions: [...existingRecipe.instructions].sort((a, b) => a.step - b.step),
+      },
+    [existingRecipe],
+  );
+
   const methods = useForm<RecipeFormValues, unknown, RecipeFormOutput>({
     resolver: zodResolver(recipeFormSchema),
     defaultValues: DEFAULT_VALUES,
-    values: existingRecipe ? (existingRecipe as RecipeFormValues) : undefined,
+    values: existingValues,
   });
 
   const { fields, append, remove } = useFieldArray({
@@ -56,7 +66,19 @@ export function RecipeFormPage() {
     );
   }
 
-  async function onSubmit(values: RecipeFormOutput) {
+  // Zonder geladen recept zou opslaan het bestaande recept met een leeg formulier overschrijven.
+  if (isEditMode && !existingRecipe) {
+    return (
+      <Notebook>
+        <p className="text-redpen">Kon dit recept niet laden.</p>
+        <Link to="/" className="link">
+          ← Recepten
+        </Link>
+      </Notebook>
+    );
+  }
+
+  function onSubmit(values: RecipeFormOutput) {
     const payload: Recipe = {
       ...values,
       instructions: values.instructions.map((instruction, index) => ({
@@ -66,11 +88,13 @@ export function RecipeFormPage() {
     };
 
     if (isEditMode) {
-      await updateMutation.mutateAsync(payload);
-      navigate(`/recipes/${editId}/description`);
+      updateMutation.mutate(payload, {
+        onSuccess: () => navigate(`/recipes/${editId}/description`),
+      });
     } else {
-      const created = await createMutation.mutateAsync(payload);
-      navigate(`/recipes/${created.id}/description`);
+      createMutation.mutate(payload, {
+        onSuccess: (created) => navigate(`/recipes/${created.id}/description`),
+      });
     }
   }
 
@@ -81,7 +105,10 @@ export function RecipeFormPage() {
 
   function handleRemoveInstruction(index: number) {
     remove(index);
-    setExpandedIndex((current) => (current === index ? null : current));
+    setExpandedIndex((current) => {
+      if (current === null || current === index) return null;
+      return current > index ? current - 1 : current;
+    });
   }
 
   function handleDelete() {
@@ -93,6 +120,12 @@ export function RecipeFormPage() {
   const isSaving = createMutation.isPending || updateMutation.isPending || deleteMutation.isPending;
   // De API controleert dit ook; hier voorkomt het alleen een knop die niets kan.
   const isOwner = Boolean(profile?.email) && existingRecipe?.createdBy === profile?.email;
+
+  const saveError = (createMutation.isError || updateMutation.isError) && (
+    <p className="error" role="alert">
+      Kon het recept niet opslaan. Probeer het opnieuw.
+    </p>
+  );
 
   const deleteAction = isEditMode && isOwner && (
     <>
@@ -140,7 +173,10 @@ export function RecipeFormPage() {
               <button type="submit" disabled={isSaving} className="btn btn-primary w-full lg:hidden">
                 {isSaving && !deleteMutation.isPending ? 'Opslaan…' : 'Recept opslaan'}
               </button>
-              <div className="lg:hidden">{deleteAction}</div>
+              <div className="lg:hidden">
+                {saveError}
+                {deleteAction}
+              </div>
             </>
           }
         >
@@ -169,7 +205,10 @@ export function RecipeFormPage() {
           <button type="submit" disabled={isSaving} className="btn btn-primary max-lg:hidden">
             {isSaving && !deleteMutation.isPending ? 'Opslaan…' : 'Recept opslaan'}
           </button>
-          <div className="max-lg:hidden">{deleteAction}</div>
+          <div className="max-lg:hidden">
+            {saveError}
+            {deleteAction}
+          </div>
         </Notebook>
       </form>
     </FormProvider>
