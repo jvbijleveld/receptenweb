@@ -1,32 +1,82 @@
-# React + TypeScript + Vite
+# Receptenbeheer (web)
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+Webapp om recepten te bekijken, te beheren en stap voor stap te koken, vormgegeven als een
+handgeschreven receptenschrift. De gegevens komen uit de API van `recipe-manager`; inloggen gaat met
+Google.
 
-Currently, two official plugins are available:
+React 19, TypeScript, Vite, Tailwind CSS 4, TanStack Query, React Hook Form en Zod.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Lokaal draaien
 
-## React Compiler
+Nodig: Node 24 (met npm 11) en een draaiende `recipe-manager`.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `oxlint-tsgolint` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```sh
+npm ci
+cp .env.example .env   # vul daarna de waarden in
+npm run dev            # http://localhost:5173
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+| Variabele | Betekenis |
+|---|---|
+| `VITE_API_BASE_URL` | Adres van de API, inclusief het contextpad (standaard `/api`) |
+| `VITE_GOOGLE_CLIENT_ID` | Google OAuth-client; de backend accepteert alleen tokens van zijn eigen client |
+
+Beide komen in de JavaScript van de app terecht en zijn dus openbaar: zet er geen geheimen in.
+
+Sta `http://localhost:5173` toe als JavaScript-origin bij de OAuth-client in de Google Cloud Console.
+De backend staat voor CORS standaard de poorten 5173 en 5183 toe.
+
+## Controles
+
+```sh
+npm run lint
+npm test
+npm run build      # controleert ook de types
+npm audit
+```
+
+GitHub Actions draait deze controles bij elke pull request, bij elke push naar `main` en wekelijks. Daar
+wordt ook de Docker-image gebouwd en getest met `docker/smoke-test.sh`. De CI publiceert niets.
+
+`npm update` en `npm audit fix` kunnen met npm 10 vastlopen op `Cannot read properties of null (reading
+'edgesOut')`. Gebruik dan npm 11, bijvoorbeeld met `npx npm@11 update`.
+
+## Opbouw
+
+| Map | Inhoud |
+|---|---|
+| `src/api` | Aanroepen naar de API |
+| `src/auth` | Inloggen, het token en de dialoog bij een verlopen sessie |
+| `src/hooks` | Queries en mutaties (TanStack Query) |
+| `src/pages`, `src/components` | Schermen en onderdelen |
+| `src/utils` | Losse functies, zoals het samenvoegen van de boodschappenlijst |
+| `docker` | nginx-configuratie, security headers en smoke-test |
+| `docs/api/openapi.json` | Beschrijving van de API |
+| `docs/ontwerp` | Schermafbeeldingen van het ontwerp |
+
+## Inloggen
+
+De app stuurt het Google ID-token mee als bearer token en bewaart het in `localStorage`. Het token is
+ongeveer een uur geldig. Antwoordt de API met 401, dan verschijnt een dialoog om opnieuw in te loggen;
+de pagina blijft staan, zodat ingevulde gegevens niet verloren gaan.
+
+De backend bepaalt wie toegang heeft (`ALLOWED_EMAILS`) en laat alleen de eigenaar een recept wijzigen
+of verwijderen.
+
+## Uitrollen
+
+```sh
+VITE_GOOGLE_CLIENT_ID=xxx.apps.googleusercontent.com sh build-image.sh
+```
+
+Dit bouwt de image voor de Raspberry Pi (arm64) en **pusht die meteen** als
+`jvbijleveld/recepten-web:latest`.
+
+- De app verwacht de API op hetzelfde domein onder `/api`; Traefik verzorgt die route. Staat de API
+  elders, pas dan ook `connect-src` aan in `docker/security-headers.conf`.
+- nginx luistert zonder root op poort 80. Daarvoor is Docker 20.10 of nieuwer nodig.
+
+## API-beschrijving
+
+`docs/api/openapi.json` wordt met de hand bijgehouden, omdat de backend zelf geen beschrijving
+publiceert. Werk het bestand bij als de API verandert.
