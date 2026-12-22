@@ -145,7 +145,7 @@ export function RecipeFormPage() {
           }
         >
           <Link to={isEditMode ? `/recipes/${editId}` : '/'} className="link">
-            ← {isEditMode ? 'Terug naar recept' : 'Alle recepten'}
+            ← {isEditMode ? 'Terug naar recept' : 'Recepten'}
           </Link>
           <h1 className="title my-(--line)">{isEditMode ? 'Recept bewerken' : 'Nieuw recept'}</h1>
 

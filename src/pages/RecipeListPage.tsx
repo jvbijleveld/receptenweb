@@ -1,55 +1,27 @@
-import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useState, type ReactNode } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { useLastMade } from '../hooks/useLastMade';
 import { useRecipes } from '../hooks/useRecipes';
 import { useIsSpread } from '../hooks/useIsSpread';
 import { Notebook } from '../components/Notebook';
 import { RecipeCard } from '../components/RecipeCard';
 import { useAuth } from '../auth/AuthContext';
+import type { Recipe } from '../types/recipe';
+import { forgottenRecipes, newestRecipes } from '../utils/homeRecipes';
 
 /** Zoveel recepten staan minstens links, voordat de rechterpagina begint. */
 const MIN_LEFT_PAGE = 5;
 
 export function RecipeListPage() {
   const { data: recipes, isLoading, isError } = useRecipes();
-  const { profile, logout } = useAuth();
-  const isSpread = useIsSpread();
   const [search, setSearch] = useState('');
+  const [searchParams] = useSearchParams();
+  const showAll = searchParams.has('alle');
+  const query = search.trim().toLowerCase();
 
-  const filteredRecipes = recipes?.filter((recipe) =>
-    recipe.name.toLowerCase().includes(search.trim().toLowerCase()),
-  );
-
-  // Op een opengeslagen schrift loopt de lijst door op de rechterpagina.
-  const leftCount = isSpread
-    ? Math.max(MIN_LEFT_PAGE, Math.ceil((filteredRecipes?.length ?? 0) / 2))
-    : filteredRecipes?.length;
-  const leftRecipes = filteredRecipes?.slice(0, leftCount) ?? [];
-  const rightRecipes = filteredRecipes?.slice(leftCount) ?? [];
-
-  return (
-    <Notebook
-      right={
-        rightRecipes.length > 0 ? (
-          <ul>
-            {rightRecipes.map((recipe) => (
-              <RecipeCard key={recipe.id} recipe={recipe} />
-            ))}
-          </ul>
-        ) : null
-      }
-    >
-      <header className="mb-(--line) flex items-center justify-between gap-3">
-        <h1 className="title">Recepten</h1>
-        <div className="flex h-(--line) items-center gap-3">
-          {profile?.picture && (
-            <img src={profile.picture} alt="" className="h-8 w-8 rounded-full" referrerPolicy="no-referrer" />
-          )}
-          <button type="button" onClick={logout} className="link">
-            Uitloggen
-          </button>
-        </div>
-      </header>
-
+  const header = (
+    <>
+      <PageHeader />
       <div className="mb-(--line) flex flex-wrap items-center gap-x-4">
         <input
           type="search"
@@ -63,19 +35,110 @@ export function RecipeListPage() {
           Nieuw recept
         </Link>
       </div>
-
       {isLoading && <p className="text-pencil">Recepten laden…</p>}
       {isError && <p className="text-redpen">Kon recepten niet laden.</p>}
+    </>
+  );
 
-      {filteredRecipes && filteredRecipes.length === 0 && (
-        <p className="text-pencil">Geen recepten gevonden.</p>
-      )}
+  if (!recipes) {
+    return <Notebook right={null}>{header}</Notebook>;
+  }
 
-      <ul>
-        {leftRecipes.map((recipe) => (
-          <RecipeCard key={recipe.id} recipe={recipe} />
-        ))}
-      </ul>
+  if (query || showAll || recipes.length === 0) {
+    return (
+      <AllRecipes
+        header={header}
+        recipes={recipes.filter((recipe) => recipe.name.toLowerCase().includes(query))}
+        showBackLink={showAll}
+      />
+    );
+  }
+
+  return <Highlights header={header} recipes={recipes} />;
+}
+
+function PageHeader() {
+  const { profile, logout } = useAuth();
+
+  return (
+    <header className="mb-(--line) flex items-center justify-between gap-3">
+      <h1 className="title">Recepten</h1>
+      <div className="flex h-(--line) items-center gap-3">
+        {profile?.picture && (
+          <img src={profile.picture} alt="" className="h-8 w-8 rounded-full" referrerPolicy="no-referrer" />
+        )}
+        <button type="button" onClick={logout} className="link">
+          Uitloggen
+        </button>
+      </div>
+    </header>
+  );
+}
+
+interface ListProps {
+  header: ReactNode;
+  recipes: Recipe[];
+}
+
+function Highlights({ header, recipes }: ListProps) {
+  const { data: lastMade, isError } = useLastMade();
+  const newest = newestRecipes(recipes);
+  const forgotten = lastMade && forgottenRecipes(recipes, lastMade, newest);
+
+  return (
+    <Notebook
+      right={
+        <section>
+          <h2 className="marker-note mb-(--line)">Al een tijd niet gekookt</h2>
+          {forgotten && <RecipeList recipes={forgotten} />}
+          {forgotten?.length === 0 && (
+            <p className="text-pencil">Alles is pas nog gekookt of net toegevoegd.</p>
+          )}
+          {!lastMade && !isError && <p className="text-pencil">Recepten laden…</p>}
+          {isError && <p className="text-redpen">Kon deze recepten niet laden.</p>}
+        </section>
+      }
+    >
+      {header}
+      <section>
+        <h2 className="marker-note mb-(--line)">Nieuwste recepten</h2>
+        <RecipeList recipes={newest} />
+      </section>
+      <Link to="/?alle" className="link mt-(--line) inline-block">
+        Alle recepten ({recipes.length}) →
+      </Link>
     </Notebook>
+  );
+}
+
+function AllRecipes({ header, recipes, showBackLink }: ListProps & { showBackLink: boolean }) {
+  const isSpread = useIsSpread();
+  // Op een opengeslagen schrift loopt de lijst door op de rechterpagina.
+  const leftCount = isSpread
+    ? Math.max(MIN_LEFT_PAGE, Math.ceil(recipes.length / 2))
+    : recipes.length;
+  const rightRecipes = recipes.slice(leftCount);
+
+  return (
+    <Notebook right={rightRecipes.length > 0 ? <RecipeList recipes={rightRecipes} /> : null}>
+      {header}
+      {recipes.length === 0 && <p className="text-pencil">Geen recepten gevonden.</p>}
+      <RecipeList recipes={recipes.slice(0, leftCount)} />
+      {showBackLink && (
+        <Link to="/" className="link mt-(--line) inline-block">
+          ← Nieuwste recepten
+        </Link>
+      )}
+    </Notebook>
+  );
+}
+
+function RecipeList({ recipes }: { recipes: Recipe[] }) {
+  return (
+    <ul>
+      {recipes.map((recipe) => (
+        <RecipeCard key={recipe.id} recipe={recipe} />
+      ))}
+    </ul>
   );
 }

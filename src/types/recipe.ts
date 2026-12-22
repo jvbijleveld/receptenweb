@@ -72,6 +72,8 @@ export interface Recipe {
   serves: number;
   /** E-mailadres van de eigenaar; de API vult dit in. */
   createdBy?: string | null;
+  /** Lokale tijd van de server, zonder tijdzone. */
+  createdAt?: string | null;
   instructions: Instruction[];
 }
 
@@ -79,4 +81,9 @@ export interface MadeSummary {
   count: number;
   /** Lokale tijd van de server, zonder tijdzone; null als het recept nog niet gekookt is. */
   lastMadeAt: string | null;
+}
+
+export interface LastMade {
+  recipeId: string;
+  lastMadeAt: string;
 }

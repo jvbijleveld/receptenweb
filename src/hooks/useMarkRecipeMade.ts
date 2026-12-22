@@ -8,6 +8,7 @@ export function useMarkRecipeMade(recipeId: string) {
     mutationFn: () => markRecipeAsMade(recipeId),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['recipe', recipeId, 'made'] });
+      queryClient.invalidateQueries({ queryKey: ['last-made'] });
     },
   });
 }

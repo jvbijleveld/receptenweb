@@ -1,5 +1,5 @@
 import { apiClient } from './client';
-import type { MadeSummary, Recipe } from '../types/recipe';
+import type { LastMade, MadeSummary, Recipe } from '../types/recipe';
 
 export function getRecipes(): Promise<Recipe[]> {
   return apiClient.get<Recipe[]>('/recipe');
@@ -27,4 +27,9 @@ export function deleteRecipe(recipeId: string): Promise<void> {
 
 export function getMadeSummary(recipeId: string): Promise<MadeSummary> {
   return apiClient.get<MadeSummary>(`/recipe/${recipeId}/made`);
+}
+
+/** Recepten die nog nooit gekookt zijn, staan hier niet in. */
+export function getLastMade(): Promise<LastMade[]> {
+  return apiClient.get<LastMade[]>('/recipe/last-made');
 }

@@ -44,7 +44,7 @@ export function RecipeDetailLayout() {
       <Notebook>
         <p className="text-redpen">Kon dit recept niet laden.</p>
         <Link to="/" className="link">
-          ← Alle recepten
+          ← Recepten
         </Link>
       </Notebook>
     );
@@ -54,7 +54,7 @@ export function RecipeDetailLayout() {
     <>
       <div className="mb-(--line) flex items-start justify-between gap-3">
         <Link to="/" className="link">
-          ← Alle recepten
+          ← Recepten
         </Link>
         <span className="circled">{recipe.serves} pers</span>
       </div>
