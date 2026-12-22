@@ -1,5 +1,6 @@
-import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { jwtDecode } from 'jwt-decode';
+import { onSessionExpired } from '../api/client';
 import { clearStoredToken, getStoredToken, setStoredToken } from './tokenStorage';
 
 interface GoogleIdTokenPayload {
@@ -17,6 +18,8 @@ export interface AuthProfile {
 interface AuthContextValue {
   token: string | null;
   profile: AuthProfile | null;
+  /** De API accepteert het token niet meer; de pagina blijft staan tot er opnieuw is ingelogd. */
+  isSessionExpired: boolean;
   login: (token: string) => void;
   logout: () => void;
 }
@@ -43,22 +46,29 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return existing ? decodeProfile(existing) : null;
   });
 
+  const [isSessionExpired, setIsSessionExpired] = useState(false);
+
+  useEffect(() => onSessionExpired(() => setIsSessionExpired(true)), []);
+
   const value = useMemo<AuthContextValue>(
     () => ({
       token,
       profile,
+      isSessionExpired,
       login: (newToken: string) => {
         setStoredToken(newToken);
         setToken(newToken);
         setProfile(decodeProfile(newToken));
+        setIsSessionExpired(false);
       },
       logout: () => {
         clearStoredToken();
         setToken(null);
         setProfile(null);
+        setIsSessionExpired(false);
       },
     }),
-    [token, profile],
+    [token, profile, isSessionExpired],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

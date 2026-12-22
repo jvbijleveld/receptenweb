@@ -2,6 +2,16 @@ import { clearStoredToken, getStoredToken } from '../auth/tokenStorage';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL as string;
 
+const sessionExpiredListeners = new Set<() => void>();
+
+/** Meldt dat de API het token niet meer accepteert. Geeft een functie terug om af te melden. */
+export function onSessionExpired(listener: () => void): () => void {
+  sessionExpiredListeners.add(listener);
+  return () => {
+    sessionExpiredListeners.delete(listener);
+  };
+}
+
 export class ApiError extends Error {
   status: number;
 
@@ -25,8 +35,11 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   });
 
   if (response.status === 401) {
-    clearStoredToken();
-    window.location.href = '/login';
+    // Een laat antwoord op een oud token mag een nieuwe sessie niet beëindigen.
+    if (getStoredToken() === token) {
+      clearStoredToken();
+      sessionExpiredListeners.forEach((listener) => listener());
+    }
     throw new ApiError('Unauthorized', 401);
   }
 

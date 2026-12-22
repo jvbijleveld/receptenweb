@@ -19,7 +19,7 @@ export interface RecipeOutletContext {
 
 export function RecipeDetailLayout() {
   const { recipeId: id = '' } = useParams();
-  const { data: recipe, isLoading, isError } = useRecipe(id);
+  const { data: recipe, isLoading } = useRecipe(id);
   const isSpread = useIsSpread();
   const [isCooking, setIsCooking] = useState(false);
   const markAsMade = useMarkRecipeMade(id);
@@ -39,7 +39,8 @@ export function RecipeDetailLayout() {
     );
   }
 
-  if (isError || !recipe) {
+  // Mislukt alleen het verversen, dan blijft het recept (en de kookwizard) gewoon staan.
+  if (!recipe) {
     return (
       <Notebook>
         <p className="text-redpen">Kon dit recept niet laden.</p>

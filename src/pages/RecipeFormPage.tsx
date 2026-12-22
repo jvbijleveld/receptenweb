@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { FormProvider, useFieldArray, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -48,8 +48,16 @@ export function RecipeFormPage() {
   const methods = useForm<RecipeFormValues, unknown, RecipeFormOutput>({
     resolver: zodResolver(recipeFormSchema),
     defaultValues: DEFAULT_VALUES,
-    values: existingValues,
   });
+
+  // Niet via `values`: dat zou bij verversen op de achtergrond ook ingevulde gegevens overschrijven.
+  const { reset } = methods;
+  const { isDirty } = methods.formState;
+  useEffect(() => {
+    if (existingValues && !isDirty) {
+      reset(existingValues);
+    }
+  }, [existingValues, isDirty, reset]);
 
   const { fields, append, remove } = useFieldArray({
     control: methods.control,
