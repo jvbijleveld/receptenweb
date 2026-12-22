@@ -1,5 +1,5 @@
 #!/usr/bin/env sh
-# Start de image en controleert de pagina's, de security headers en dat nginx niet als root draait.
+# Start de image en controleert de pagina's, de security headers, gzip en dat nginx niet als root draait.
 # Gebruik: sh docker/smoke-test.sh <image>
 set -eu
 image="${1:?geef de naam van de image op}"
@@ -27,4 +27,6 @@ for path in /recipes/abc "$asset" /assets/bestaat-niet.js; do
     echo "$headers" | grep -qi "^$header:" || fail "$header ontbreekt op $path"
   done
 done
+curl -sS -o /dev/null -D - -H 'Accept-Encoding: gzip' "$url$asset" | grep -qi '^Content-Encoding: gzip' \
+  || fail "JavaScript wordt niet gecomprimeerd"
 echo "OK"

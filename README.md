@@ -70,7 +70,10 @@ VITE_GOOGLE_CLIENT_ID=xxx.apps.googleusercontent.com sh build-image.sh
 ```
 
 Dit bouwt de image voor de Raspberry Pi (arm64) en **pusht die meteen** als
-`jvbijleveld/recepten-web:latest`.
+`jvbijleveld/recepten-web`, met twee tags: `latest` en de git-SHA van de commit (12 tekens). Het script
+stopt als er nog wijzigingen zijn die niet gecommit zijn.
+
+Terugdraaien: rol de image uit met de SHA-tag van een eerdere commit in plaats van `latest`.
 
 - De app verwacht de API op hetzelfde domein onder `/api`; Traefik verzorgt die route. Staat de API
   elders, pas dan ook `connect-src` aan in `docker/security-headers.conf`.
