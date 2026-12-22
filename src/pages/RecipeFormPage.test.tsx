@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { ApiError } from '../api/client';
 import { createRecipe, getRecipe, updateRecipe } from '../api/recipes';
 import { AuthProvider } from '../auth/AuthContext';
 import { setStoredToken } from '../auth/tokenStorage';
@@ -124,6 +125,57 @@ describe('RecipeFormPage', () => {
     expect((await screen.findAllByRole('alert'))[0]).toHaveTextContent('Kon het recept niet opslaan');
     expect(screen.getByLabelText('Naam')).toHaveValue('Paella');
 
+    save();
+    expect(await screen.findByText('Receptpagina')).toBeInTheDocument();
+  });
+
+  it('kan een recept met lege velden uit de API opslaan', async () => {
+    const empty = null as never;
+    vi.mocked(updateRecipe).mockResolvedValue(recipe);
+    vi.mocked(getRecipe).mockResolvedValue({
+      ...recipe,
+      description: empty,
+      instructions: [
+        {
+          ...instruction(1, 'Snij de ui'),
+          action: empty,
+          duration: empty,
+          appliance: empty,
+          ingredients: [{ id: 'ui', ingredientName: 'Ui', amount: empty, unit: empty }],
+        },
+      ],
+    });
+    renderForm('/recipes/abc/edit');
+    await screen.findByDisplayValue('Risotto');
+    save();
+
+    expect(await screen.findByText('Receptpagina')).toBeInTheDocument();
+    expect(vi.mocked(updateRecipe).mock.calls[0][1]).toMatchObject({
+      description: '',
+      instructions: [
+        {
+          action: 'ADD_INGREDIENT',
+          duration: 0,
+          appliance: '',
+          ingredients: [{ id: 'ui', ingredientName: 'Ui', amount: 0, unit: 'PIECE' }],
+        },
+      ],
+    });
+  });
+
+  it('meldt een dubbele naam bij het naamveld en slaat op na een andere naam', async () => {
+    vi.mocked(updateRecipe)
+      .mockRejectedValueOnce(new ApiError('conflict', 409))
+      .mockResolvedValueOnce(recipe);
+    renderForm('/recipes/abc/edit');
+    const name = await screen.findByLabelText('Naam');
+    save();
+
+    expect(await screen.findByText('Er bestaat al een recept met deze naam')).toBeInTheDocument();
+    expect(screen.queryByText(/Kon het recept niet opslaan/)).not.toBeInTheDocument();
+    expect(name).toHaveFocus();
+
+    fireEvent.change(name, { target: { value: 'Risotto met ui' } });
     save();
     expect(await screen.findByText('Receptpagina')).toBeInTheDocument();
   });

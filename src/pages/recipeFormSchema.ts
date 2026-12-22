@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { ACTIONS, UNITS } from '../types/recipe';
+import { ACTIONS, UNITS, type Recipe } from '../types/recipe';
 
 /** Dezelfde grenzen als de API; zie docs/api/openapi.json. */
 const MAX_SHORT_TEXT = 128;
@@ -43,4 +43,30 @@ export function emptyIngredient(): RecipeFormValues['instructions'][number]['ing
 
 export function emptyInstruction(step: number): RecipeFormValues['instructions'][number] {
   return { step, action: 'ADD_INGREDIENT', description: '', duration: 0, appliance: '', ingredients: [] };
+}
+
+/**
+ * Zet een recept uit de API om naar formulierwaarden, met de stappen op volgorde.
+ * De API staat null toe in bijna alle velden; het formulier niet, en zou dan niet op te slaan zijn.
+ */
+export function toFormValues(recipe: Recipe): RecipeFormValues {
+  return {
+    ...recipe,
+    description: recipe.description ?? '',
+    serves: recipe.serves ?? '',
+    instructions: [...recipe.instructions]
+      .sort((a, b) => a.step - b.step)
+      .map((instruction) => ({
+        ...instruction,
+        action: instruction.action ?? 'ADD_INGREDIENT',
+        description: instruction.description ?? '',
+        duration: instruction.duration ?? 0,
+        appliance: instruction.appliance ?? '',
+        ingredients: instruction.ingredients.map((ingredient) => ({
+          ...ingredient,
+          amount: ingredient.amount ?? 0,
+          unit: ingredient.unit ?? 'PIECE',
+        })),
+      })),
+  };
 }

@@ -5,6 +5,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useRecipe } from '../hooks/useRecipe';
 import { useCreateRecipe } from '../hooks/useCreateRecipe';
 import { useDeleteRecipe } from '../hooks/useDeleteRecipe';
+import { ApiError } from '../api/client';
 import { useIsOwner } from '../auth/useIsOwner';
 import { useUpdateRecipe } from '../hooks/useUpdateRecipe';
 import { Notebook } from '../components/Notebook';
@@ -12,10 +13,16 @@ import { InstructionAccordionItem } from '../components/InstructionAccordionItem
 import {
   emptyInstruction,
   recipeFormSchema,
+  toFormValues,
   type RecipeFormOutput,
   type RecipeFormValues,
 } from './recipeFormSchema';
 import type { Recipe } from '../types/recipe';
+
+/** De API staat elke receptnaam maar één keer toe. */
+function isDuplicateName(error: unknown): boolean {
+  return error instanceof ApiError && error.status === 409;
+}
 
 const DEFAULT_VALUES: RecipeFormValues = {
   name: '',
@@ -37,11 +44,7 @@ export function RecipeFormPage() {
 
   // Opslaan nummert de stappen op volgorde van het formulier, dus die moet kloppen met `step`.
   const existingValues = useMemo(
-    () =>
-      existingRecipe && {
-        ...existingRecipe,
-        instructions: [...existingRecipe.instructions].sort((a, b) => a.step - b.step),
-      },
+    () => existingRecipe && toFormValues(existingRecipe),
     [existingRecipe],
   );
 
@@ -105,6 +108,16 @@ export function RecipeFormPage() {
     }
   }
 
+  function handleSaveError(error: unknown) {
+    if (isDuplicateName(error)) {
+      methods.setError(
+        'name',
+        { type: 'duplicate', message: 'Er bestaat al een recept met deze naam' },
+        { shouldFocus: true },
+      );
+    }
+  }
+
   function onSubmit(values: RecipeFormOutput) {
     const payload: Recipe = {
       ...values,
@@ -117,10 +130,12 @@ export function RecipeFormPage() {
     if (isEditMode) {
       updateMutation.mutate(payload, {
         onSuccess: () => navigate(`/recipes/${editId}/description`),
+        onError: handleSaveError,
       });
     } else {
       createMutation.mutate(payload, {
         onSuccess: (created) => navigate(`/recipes/${created.id}/description`),
+        onError: handleSaveError,
       });
     }
   }
@@ -146,7 +161,9 @@ export function RecipeFormPage() {
 
   const isSaving = createMutation.isPending || updateMutation.isPending || deleteMutation.isPending;
 
-  const saveError = (createMutation.isError || updateMutation.isError) && (
+  const failure = createMutation.error ?? updateMutation.error;
+  // Een dubbele naam staat al als melding bij het veld zelf.
+  const saveError = failure && !isDuplicateName(failure) && (
     <p className="error" role="alert">
       Kon het recept niet opslaan. Probeer het opnieuw.
     </p>
@@ -214,7 +231,7 @@ export function RecipeFormPage() {
             <span className="label">Naam</span>
             <input {...methods.register('name')} className="field" />
           </label>
-          {errors.name && <p className="error">{errors.name.message}</p>}
+          {errors.name && <p className="error" role="alert">{errors.name.message}</p>}
 
           <label className="mt-(--line) block w-40">
             <span className="label">Aantal personen</span>
