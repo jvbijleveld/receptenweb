@@ -4,6 +4,8 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createRecipe, getRecipe, updateRecipe } from '../api/recipes';
 import { AuthProvider } from '../auth/AuthContext';
+import { setStoredToken } from '../auth/tokenStorage';
+import { idToken } from '../test/idToken';
 import type { Instruction, Recipe } from '../types/recipe';
 import { RecipeFormPage } from './RecipeFormPage';
 
@@ -23,6 +25,7 @@ const recipe: Recipe = {
   name: 'Risotto',
   description: '',
   serves: 2,
+  createdBy: 'kok@example.com',
   // Bewust niet op volgorde.
   instructions: [instruction(3, 'Serveer'), instruction(1, 'Snij de ui'), instruction(2, 'Bak de ui')],
 };
@@ -53,10 +56,39 @@ const removeStep = (index: number) =>
 describe('RecipeFormPage', () => {
   beforeEach(() => {
     vi.resetAllMocks();
+    setStoredToken(idToken('kok@example.com'));
     vi.mocked(getRecipe).mockResolvedValue(recipe);
   });
 
-  afterEach(cleanup);
+  afterEach(() => {
+    cleanup();
+    localStorage.clear();
+  });
+
+  it('laat een ander dan de eigenaar niet bewerken', async () => {
+    setStoredToken(idToken('gast@example.com'));
+    renderForm('/recipes/abc/edit');
+
+    expect(await screen.findByText('Alleen de eigenaar kan dit recept bewerken.')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Naam')).not.toBeInTheDocument();
+  });
+
+  it('klapt de eerste stap met een fout open en toont daar de melding', async () => {
+    vi.mocked(getRecipe).mockResolvedValue({
+      ...recipe,
+      instructions: [
+        instruction(1, 'Snij de ui'),
+        { ...instruction(2, 'Bak de ui'), appliance: 'a'.repeat(129) },
+      ],
+    });
+    renderForm('/recipes/abc/edit');
+    await screen.findByDisplayValue('Risotto');
+    save();
+
+    expect(await screen.findByText('Maximaal 128 tekens')).toBeInTheDocument();
+    expect(stepButton(/Bak de ui/)).toHaveAttribute('aria-expanded', 'true');
+    expect(updateRecipe).not.toHaveBeenCalled();
+  });
 
   it('toont een foutmelding in plaats van een leeg formulier als laden mislukt', async () => {
     vi.mocked(getRecipe).mockRejectedValue(new Error('stuk'));

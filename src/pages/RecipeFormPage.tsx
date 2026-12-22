@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { FormProvider, useFieldArray, useForm } from 'react-hook-form';
+import { FormProvider, useFieldArray, useForm, type FieldErrors } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useRecipe } from '../hooks/useRecipe';
 import { useCreateRecipe } from '../hooks/useCreateRecipe';
 import { useDeleteRecipe } from '../hooks/useDeleteRecipe';
-import { useAuth } from '../auth/AuthContext';
+import { useIsOwner } from '../auth/useIsOwner';
 import { useUpdateRecipe } from '../hooks/useUpdateRecipe';
 import { Notebook } from '../components/Notebook';
 import { InstructionAccordionItem } from '../components/InstructionAccordionItem';
@@ -33,7 +33,7 @@ export function RecipeFormPage() {
   const createMutation = useCreateRecipe();
   const updateMutation = useUpdateRecipe(editId ?? '');
   const deleteMutation = useDeleteRecipe(editId ?? '');
-  const { profile } = useAuth();
+  const isOwner = useIsOwner(existingRecipe);
 
   // Opslaan nummert de stappen op volgorde van het formulier, dus die moet kloppen met `step`.
   const existingValues = useMemo(
@@ -86,6 +86,25 @@ export function RecipeFormPage() {
     );
   }
 
+  if (isEditMode && !isOwner) {
+    return (
+      <Notebook>
+        <p className="text-redpen">Alleen de eigenaar kan dit recept bewerken.</p>
+        <Link to={`/recipes/${editId}`} className="link">
+          ← Terug naar recept
+        </Link>
+      </Notebook>
+    );
+  }
+
+  // Een melding in een dichtgeklapte stap is niet te zien; klap de eerste foute stap open.
+  function onInvalid({ instructions }: FieldErrors<RecipeFormValues>) {
+    const firstInvalid = Array.isArray(instructions) ? instructions.findIndex(Boolean) : -1;
+    if (firstInvalid >= 0) {
+      setExpandedIndex(firstInvalid);
+    }
+  }
+
   function onSubmit(values: RecipeFormOutput) {
     const payload: Recipe = {
       ...values,
@@ -126,8 +145,6 @@ export function RecipeFormPage() {
   }
 
   const isSaving = createMutation.isPending || updateMutation.isPending || deleteMutation.isPending;
-  // De API controleert dit ook; hier voorkomt het alleen een knop die niets kan.
-  const isOwner = Boolean(profile?.email) && existingRecipe?.createdBy === profile?.email;
 
   const saveError = (createMutation.isError || updateMutation.isError) && (
     <p className="error" role="alert">
@@ -135,7 +152,7 @@ export function RecipeFormPage() {
     </p>
   );
 
-  const deleteAction = isEditMode && isOwner && (
+  const deleteAction = isEditMode && (
     <>
       <button
         type="button"
@@ -157,7 +174,7 @@ export function RecipeFormPage() {
 
   return (
     <FormProvider {...methods}>
-      <form onSubmit={methods.handleSubmit(onSubmit)}>
+      <form onSubmit={methods.handleSubmit(onSubmit, onInvalid)}>
         <Notebook
           right={
             <>

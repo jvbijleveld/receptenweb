@@ -94,6 +94,9 @@ export function InstructionAccordionItem({
           {instructionErrors?.duration && (
             <p className="error">{instructionErrors.duration.message}</p>
           )}
+          {instructionErrors?.appliance && (
+            <p className="error">{instructionErrors.appliance.message}</p>
+          )}
 
           <p className="label">Ingrediënten</p>
           {ingredientFields.map((field, ingredientIndex) => (

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link, Outlet, useParams } from 'react-router-dom';
+import { useIsOwner } from '../auth/useIsOwner';
 import { useRecipe } from '../hooks/useRecipe';
 import { useMadeSummary } from '../hooks/useMadeSummary';
 import { useMarkRecipeMade } from '../hooks/useMarkRecipeMade';
@@ -20,6 +21,7 @@ export interface RecipeOutletContext {
 export function RecipeDetailLayout() {
   const { recipeId: id = '' } = useParams();
   const { data: recipe, isLoading } = useRecipe(id);
+  const isOwner = useIsOwner(recipe);
   const isSpread = useIsSpread();
   const [isCooking, setIsCooking] = useState(false);
   const markAsMade = useMarkRecipeMade(id);
@@ -78,9 +80,11 @@ export function RecipeDetailLayout() {
         >
           Gekookt!
         </button>
-        <Link to={`/recipes/${id}/edit`} className="btn btn-secondary">
-          Bewerken
-        </Link>
+        {isOwner && (
+          <Link to={`/recipes/${id}/edit`} className="btn btn-secondary">
+            Bewerken
+          </Link>
+        )}
       </div>
       {markAsMade.isError && (
         <p className="error" role="alert">

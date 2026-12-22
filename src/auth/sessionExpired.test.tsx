@@ -4,14 +4,19 @@ import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { apiClient, onSessionExpired } from '../api/client';
 import { AppRoutes } from '../router';
+import { idToken } from '../test/idToken';
 import type { Recipe } from '../types/recipe';
 import { AuthProvider } from './AuthContext';
 import { getStoredToken, setStoredToken } from './tokenStorage';
 
+const EMAIL = 'kok@example.com';
+const OLD_TOKEN = idToken(EMAIL, 'oud');
+const NEW_TOKEN = idToken(EMAIL, 'nieuw');
+
 vi.mock('@react-oauth/google', () => ({
   GoogleLogin: ({ onSuccess, onError }: { onSuccess: (r: object) => void; onError: () => void }) => (
     <>
-      <button onClick={() => onSuccess({ credential: 'nieuw' })}>Google</button>
+      <button onClick={() => onSuccess({ credential: NEW_TOKEN })}>Google</button>
       <button onClick={onError}>Google mislukt</button>
     </>
   ),
@@ -35,13 +40,14 @@ beforeAll(() => {
 });
 
 beforeEach(() => {
-  validToken = 'oud';
-  setStoredToken('oud');
+  validToken = OLD_TOKEN;
+  setStoredToken(OLD_TOKEN);
   recipe = {
     id: 'abc',
     name: 'Risotto',
     description: '',
     serves: 2,
+    createdBy: EMAIL,
     instructions: [
       { step: 1, action: 'CUT', description: 'Snij de ui', duration: 0, appliance: '', ingredients: [] },
     ],
@@ -77,7 +83,7 @@ function renderApp(path: string) {
 async function editUntilExpired() {
   const queryClient = renderApp('/recipes/abc/edit');
   fireEvent.change(await screen.findByDisplayValue('Risotto'), { target: { value: 'Paella' } });
-  validToken = 'nieuw';
+  validToken = NEW_TOKEN;
   click('Recept opslaan');
   await screen.findByRole('dialog');
   return queryClient;
@@ -100,7 +106,7 @@ describe('verlopen sessie', () => {
     click('Recept opslaan');
     await waitFor(() => expect(updates()).toHaveLength(2));
     const [, init] = updates()[1];
-    expect(authorization(init)).toBe('Bearer nieuw');
+    expect(authorization(init)).toBe(`Bearer ${NEW_TOKEN}`);
     expect(JSON.parse(String(init?.body))).toMatchObject({ name: 'Paella' });
   });
 
@@ -120,7 +126,7 @@ describe('verlopen sessie', () => {
   });
 
   it('laadt de pagina alsnog als de sessie bij openen al verlopen was', async () => {
-    validToken = 'nieuw';
+    validToken = NEW_TOKEN;
     renderApp('/recipes/abc/edit');
     await screen.findByRole('dialog');
     click('Google');
@@ -131,7 +137,7 @@ describe('verlopen sessie', () => {
     const queryClient = renderApp('/recipes/abc/description');
     fireEvent.click(await screen.findByRole('button', { name: 'Koken' }));
     click('Afronden →');
-    validToken = 'nieuw';
+    validToken = NEW_TOKEN;
     await act(() => queryClient.invalidateQueries());
     expect(await screen.findByText('Je sessie is verlopen')).toBeInTheDocument();
     click('Google');
