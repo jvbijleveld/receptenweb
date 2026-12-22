@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { jwtDecode } from 'jwt-decode';
 import { onSessionExpired } from '../api/client';
 import { clearStoredToken, getStoredToken, setStoredToken } from './tokenStorage';
@@ -40,6 +41,7 @@ function decodeProfile(token: string): AuthProfile | null {
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
+  const queryClient = useQueryClient();
   const [token, setToken] = useState<string | null>(() => getStoredToken());
   const [profile, setProfile] = useState<AuthProfile | null>(() => {
     const existing = getStoredToken();
@@ -66,9 +68,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setToken(null);
         setProfile(null);
         setIsSessionExpired(false);
+        // Een volgende gebruiker in dit tabblad mag geen gegevens van de vorige zien.
+        queryClient.clear();
       },
     }),
-    [token, profile, isSessionExpired],
+    [token, profile, isSessionExpired, queryClient],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

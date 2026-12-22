@@ -112,10 +112,11 @@ describe('verlopen sessie', () => {
   });
 
   it('gaat bij uitloggen naar de inlogpagina', async () => {
-    await editUntilExpired();
+    const queryClient = await editUntilExpired();
     click('Uitloggen zonder op te slaan');
     expect(await screen.findByRole('heading', { name: 'Receptenbeheer' })).toBeInTheDocument();
     expect(getStoredToken()).toBeNull();
+    expect(queryClient.getQueryCache().getAll()).toHaveLength(0);
   });
 
   it('laadt de pagina alsnog als de sessie bij openen al verlopen was', async () => {
