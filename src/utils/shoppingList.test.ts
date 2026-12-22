@@ -116,4 +116,29 @@ describe('aggregateIngredients', () => {
 
     expect(result.map((item) => item.ingredientName)).toEqual(['Apple', 'Zucchini']);
   });
+
+  it('telt ingrediënten zonder eenheid of hoeveelheid bij elkaar op', () => {
+    const recipe = makeRecipe({
+      instructions: [
+        {
+          step: 1,
+          action: 'ADD_INGREDIENT',
+          description: '',
+          duration: 0,
+          appliance: '',
+          ingredients: [
+            { ingredientName: 'Ei', amount: null, unit: null },
+            { ingredientName: 'ei', amount: 2, unit: null },
+            { ingredientName: 'Ei', amount: 1, unit: null },
+            { ingredientName: 'Peper', amount: null, unit: null },
+          ],
+        },
+      ],
+    });
+
+    expect(aggregateIngredients(recipe)).toEqual([
+      { ingredientName: 'Ei', unit: null, amount: 3 },
+      { ingredientName: 'Peper', unit: null, amount: null },
+    ]);
+  });
 });

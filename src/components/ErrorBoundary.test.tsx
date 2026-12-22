@@ -7,7 +7,6 @@ import { AuthProvider } from '../auth/AuthContext';
 import { setStoredToken } from '../auth/tokenStorage';
 import { AppRoutes } from '../router';
 import { idToken } from '../test/idToken';
-import type { Unit } from '../types/recipe';
 import { ErrorBoundary } from './ErrorBoundary';
 
 vi.mock('../api/recipes', () => ({ getMadeSummary: vi.fn(), getRecipe: vi.fn() }));
@@ -53,7 +52,7 @@ it('toont een melding bij een fout en herstelt na navigeren', () => {
   expect(screen.queryByRole('alert')).not.toBeInTheDocument();
 });
 
-it('vangt in de app een onbekende eenheid uit de API op', async () => {
+it('vangt in de app onbruikbare gegevens uit de API op', async () => {
   setStoredToken(idToken('kok@example.com'));
   vi.mocked(getMadeSummary).mockResolvedValue({ count: 0, lastMadeAt: null });
   vi.mocked(getRecipe).mockResolvedValue({
@@ -61,16 +60,7 @@ it('vangt in de app een onbekende eenheid uit de API op', async () => {
     name: 'Risotto',
     description: '',
     serves: 2,
-    instructions: [
-      {
-        step: 1,
-        action: 'COOK',
-        description: '',
-        duration: 0,
-        appliance: '',
-        ingredients: [{ ingredientName: 'Rijst', amount: 1, unit: 'KILO' as Unit }],
-      },
-    ],
+    instructions: null as never,
   });
   render(
     <QueryClientProvider client={new QueryClient()}>

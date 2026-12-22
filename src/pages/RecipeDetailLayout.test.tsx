@@ -6,6 +6,7 @@ import { getMadeSummary, getRecipe, markRecipeAsMade } from '../api/recipes';
 import { AuthProvider } from '../auth/AuthContext';
 import { setStoredToken } from '../auth/tokenStorage';
 import { idToken } from '../test/idToken';
+import { AppRoutes } from '../router';
 import { RecipeDetailLayout } from './RecipeDetailLayout';
 
 vi.mock('../api/recipes', () => ({
@@ -35,15 +36,19 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-async function renderAs(email: string) {
+const detailRoute = (
+  <Routes>
+    <Route path="/recipes/:recipeId" element={<RecipeDetailLayout />} />
+  </Routes>
+);
+
+async function renderAs(email: string, path = '/recipes/abc', routes = detailRoute) {
   setStoredToken(idToken(email));
   render(
     <QueryClientProvider client={new QueryClient()}>
       <AuthProvider>
-        <MemoryRouter initialEntries={['/recipes/abc']}>
-          <Routes>
-            <Route path="/recipes/:recipeId" element={<RecipeDetailLayout />} />
-          </Routes>
+        <MemoryRouter initialEntries={[path]}>
+          {routes}
         </MemoryRouter>
       </AuthProvider>
     </QueryClientProvider>,
@@ -67,4 +72,31 @@ it('toont Bewerken aan de eigenaar', async () => {
 it('verbergt Bewerken voor anderen', async () => {
   await renderAs('gast@example.com');
   expect(screen.queryByRole('link', { name: 'Bewerken' })).not.toBeInTheDocument();
+});
+
+it.each([
+  { tab: 'instructions', text: /Ei \(2\), Peper$/ },
+  { tab: 'shopping-list', text: 'Peper' },
+])('toont ingrediënten zonder eenheid op $tab', async ({ tab, text }) => {
+  vi.mocked(getRecipe).mockResolvedValue({
+    id: 'abc',
+    name: 'Risotto',
+    description: '',
+    serves: 2,
+    instructions: [
+      {
+        step: 1,
+        action: 'COOK',
+        description: '',
+        duration: 0,
+        appliance: '',
+        ingredients: [
+          { ingredientName: 'Ei', amount: 2, unit: null },
+          { ingredientName: 'Peper', amount: null, unit: null },
+        ],
+      },
+    ],
+  });
+  await renderAs('kok@example.com', `/recipes/abc/${tab}`, <AppRoutes />);
+  expect(screen.getByText(text)).toBeInTheDocument();
 });

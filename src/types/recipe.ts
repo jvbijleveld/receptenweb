@@ -51,8 +51,9 @@ export const ACTION_LABELS: Record<Action, string> = {
 export interface Ingredient {
   id?: string;
   ingredientName: string;
-  amount: number;
-  unit: Unit;
+  /** null als de hoeveelheid of eenheid niet is ingevuld. */
+  amount: number | null;
+  unit: Unit | null;
 }
 
 export interface Instruction {

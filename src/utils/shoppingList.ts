@@ -2,7 +2,7 @@ import { NON_ADDITIVE_UNITS, type Recipe, type Unit } from '../types/recipe';
 
 export interface ShoppingListItem {
   ingredientName: string;
-  unit: Unit;
+  unit: Unit | null;
   amount: number | null;
 }
 
@@ -13,12 +13,12 @@ export function aggregateIngredients(recipe: Recipe): ShoppingListItem[] {
     for (const ingredient of instruction.ingredients) {
       const normalizedName = ingredient.ingredientName.trim().toLowerCase();
       const key = `${normalizedName}::${ingredient.unit}`;
-      const isAdditive = !NON_ADDITIVE_UNITS.has(ingredient.unit);
+      const isAdditive = !ingredient.unit || !NON_ADDITIVE_UNITS.has(ingredient.unit);
 
       const existing = groups.get(key);
       if (existing) {
-        if (isAdditive && existing.amount !== null) {
-          existing.amount += ingredient.amount;
+        if (isAdditive && ingredient.amount !== null) {
+          existing.amount = (existing.amount ?? 0) + ingredient.amount;
         }
         continue;
       }
