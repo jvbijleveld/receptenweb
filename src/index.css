@@ -253,6 +253,22 @@ body {
     text-decoration: underline;
   }
 
+  .move {
+    width: 2rem;
+    height: var(--line);
+    flex-shrink: 0;
+    color: var(--color-pencil);
+    cursor: pointer;
+  }
+  .move:hover {
+    color: var(--color-marker);
+  }
+  .move[aria-disabled="true"] {
+    color: var(--color-pencil);
+    opacity: 0.35;
+    cursor: default;
+  }
+
   .remove {
     width: 2.75rem;
     height: var(--line);

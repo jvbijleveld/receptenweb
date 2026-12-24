@@ -5,15 +5,21 @@ import { IngredientRow } from './IngredientRow';
 
 interface InstructionAccordionItemProps {
   instructionIndex: number;
+  isFirst: boolean;
+  isLast: boolean;
   isExpanded: boolean;
   onToggle: () => void;
+  onMove: (offset: -1 | 1) => void;
   onRemove: () => void;
 }
 
 export function InstructionAccordionItem({
   instructionIndex,
+  isFirst,
+  isLast,
   isExpanded,
   onToggle,
+  onMove,
   onRemove,
 }: InstructionAccordionItemProps) {
   const {
@@ -43,6 +49,25 @@ export function InstructionAccordionItem({
           <span className={`truncate ${instructionErrors ? 'text-redpen' : ''}`}>
             {description || 'Nieuwe instructie'}
           </span>
+        </button>
+        {/* aria-disabled in plaats van disabled: anders raakt de knop de focus kwijt bij de eerste of laatste plek. */}
+        <button
+          type="button"
+          onClick={() => !isFirst && onMove(-1)}
+          aria-disabled={isFirst}
+          className="move"
+          aria-label="Instructie omhoog verplaatsen"
+        >
+          ↑
+        </button>
+        <button
+          type="button"
+          onClick={() => !isLast && onMove(1)}
+          aria-disabled={isLast}
+          className="move"
+          aria-label="Instructie omlaag verplaatsen"
+        >
+          ↓
         </button>
         <button type="button" onClick={onRemove} className="remove" aria-label="Instructie verwijderen">
           ✕

@@ -62,7 +62,7 @@ export function RecipeFormPage() {
     }
   }, [existingValues, isDirty, reset]);
 
-  const { fields, append, remove } = useFieldArray({
+  const { fields, append, move, remove } = useFieldArray({
     control: methods.control,
     name: 'instructions',
   });
@@ -145,6 +145,15 @@ export function RecipeFormPage() {
     setExpandedIndex(fields.length);
   }
 
+  function handleMoveInstruction(from: number, to: number) {
+    move(from, to);
+    // De geopende stap blijft open, ook als die van plek wisselt.
+    setExpandedIndex((current) => {
+      if (current === from) return to;
+      return current === to ? from : current;
+    });
+  }
+
   function handleRemoveInstruction(index: number) {
     remove(index);
     setExpandedIndex((current) => {
@@ -202,8 +211,11 @@ export function RecipeFormPage() {
                   <InstructionAccordionItem
                     key={field.id}
                     instructionIndex={index}
+                    isFirst={index === 0}
+                    isLast={index === fields.length - 1}
                     isExpanded={expandedIndex === index}
                     onToggle={() => setExpandedIndex((current) => (current === index ? null : index))}
+                    onMove={(offset) => handleMoveInstruction(index, index + offset)}
                     onRemove={() => handleRemoveInstruction(index)}
                   />
                 ))}

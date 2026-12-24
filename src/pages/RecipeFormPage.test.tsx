@@ -53,6 +53,10 @@ const save = () => fireEvent.click(screen.getAllByRole('button', { name: 'Recept
 const stepButton = (name: RegExp) => screen.getByRole('button', { name });
 const removeStep = (index: number) =>
   fireEvent.click(screen.getAllByRole('button', { name: 'Instructie verwijderen' })[index]);
+const moveStep = (index: number, direction: 'omhoog' | 'omlaag') =>
+  fireEvent.click(
+    screen.getAllByRole('button', { name: `Instructie ${direction} verplaatsen` })[index],
+  );
 
 describe('RecipeFormPage', () => {
   beforeEach(() => {
@@ -208,6 +212,53 @@ describe('RecipeFormPage', () => {
     );
     expect(stepButton(/Bak de ui/)).toHaveAttribute('aria-expanded', 'true');
     expect(screen.getAllByRole('button', { expanded: true })).toHaveLength(1);
+  });
+
+  it('bewaart verplaatste stappen in de nieuwe volgorde, met hun invoer en ingrediënten', async () => {
+    const ui = { id: 'ui', ingredientName: 'Ui', amount: 2, unit: 'PIECE' as const };
+    const boter = { id: 'boter', ingredientName: 'Boter', amount: 30, unit: 'GRAMS' as const };
+    vi.mocked(updateRecipe).mockResolvedValue(recipe);
+    vi.mocked(getRecipe).mockResolvedValue({
+      ...recipe,
+      instructions: [
+        { ...instruction(1, 'Snij de ui'), ingredients: [ui] },
+        { ...instruction(2, 'Bak de ui'), ingredients: [boter] },
+        instruction(3, 'Serveer'),
+      ],
+    });
+    renderForm('/recipes/abc/edit');
+    fireEvent.change(await screen.findByDisplayValue('Snij de ui'), {
+      target: { value: 'Snipper de ui' },
+    });
+    moveStep(0, 'omlaag');
+
+    // De verplaatste stap blijft open, met zijn eigen ingrediënten.
+    await waitFor(() => expect(stepButton(/^2\s*Snipper de ui/)).toHaveAttribute('aria-expanded', 'true'));
+    expect(screen.getAllByRole('button', { expanded: true })).toHaveLength(1);
+    expect(screen.getByLabelText('Ingrediënt')).toHaveValue('Ui');
+    fireEvent.change(screen.getByLabelText('Hoeveelheid'), { target: { value: '3' } });
+
+    moveStep(2, 'omhoog');
+    await waitFor(() => expect(stepButton(/^3\s*Snipper de ui/)).toHaveAttribute('aria-expanded', 'true'));
+    save();
+
+    expect(await screen.findByText('Receptpagina')).toBeInTheDocument();
+    expect(vi.mocked(updateRecipe).mock.calls[0][1].instructions).toEqual([
+      { ...instruction(2, 'Bak de ui'), step: 1, ingredients: [boter] },
+      { ...instruction(3, 'Serveer'), step: 2 },
+      { ...instruction(1, 'Snipper de ui'), step: 3, ingredients: [{ ...ui, amount: 3 }] },
+    ]);
+  });
+
+  it('verplaatst de eerste stap niet omhoog en de laatste niet omlaag', async () => {
+    renderForm('/recipes/abc/edit');
+    await screen.findByDisplayValue('Risotto');
+    moveStep(0, 'omhoog');
+    moveStep(2, 'omlaag');
+
+    expect(stepButton(/^1\s*Snij de ui/)).toBeInTheDocument();
+    expect(stepButton(/^2\s*Bak de ui/)).toBeInTheDocument();
+    expect(stepButton(/^3\s*Serveer/)).toBeInTheDocument();
   });
 
   it('klapt alles dicht als de geopende stap wordt verwijderd', async () => {
