@@ -9,5 +9,7 @@ export default defineConfig({
     environment: 'jsdom',
     globals: true,
     setupFiles: ['./src/test/setup.ts'],
+    // Node heeft sinds versie 25 een eigen localStorage, die zonder bestand undefined is en die van jsdom verdringt.
+    execArgv: ['--no-experimental-webstorage'],
   },
 })

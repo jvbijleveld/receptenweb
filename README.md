@@ -8,7 +8,7 @@ React 19, TypeScript, Vite, Tailwind CSS 4, TanStack Query, React Hook Form en Z
 
 ## Lokaal draaien
 
-Nodig: Node 24 (met npm 11) en een draaiende `recipe-manager`.
+Nodig: Node 26 (met npm 11) en een draaiende `recipe-manager`.
 
 ```sh
 npm ci
