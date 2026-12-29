@@ -1,5 +1,6 @@
 #!/usr/bin/env sh
-# Start de image en controleert de pagina's, de security headers, gzip en dat nginx niet als root draait.
+# Start de image en controleert de pagina's, de pictogrammen, de security headers, gzip en dat nginx niet als root
+# draait.
 # Gebruik: sh docker/smoke-test.sh <image>
 set -eu
 image="${1:?geef de naam van de image op}"
@@ -29,4 +30,15 @@ for path in /recipes/abc "$asset" /assets/bestaat-niet.js; do
 done
 curl -sS -o /dev/null -D - -H 'Accept-Encoding: gzip' "$url$asset" | grep -qi '^Content-Encoding: gzip' \
   || fail "JavaScript wordt niet gecomprimeerd"
+
+# Voor een ontbrekend bestand geeft nginx index.html met status 200; alleen het type verraadt dat.
+check_type() {
+  result=$(curl -sS -o /dev/null -w '%{http_code} %{content_type}' "$url$1")
+  [ "$result" = "200 $2" ] || fail "$1 geeft '$result' in plaats van '200 $2'"
+}
+check_type /favicon.svg image/svg+xml
+check_type /manifest.json application/json
+for icon in apple-touch-icon icon-192 icon-512 icon-maskable-512; do
+  check_type "/$icon.png" image/png
+done
 echo "OK"

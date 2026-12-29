@@ -50,9 +50,25 @@ wordt ook de Docker-image gebouwd en getest met `docker/smoke-test.sh`. De CI pu
 | `src/hooks` | Queries en mutaties (TanStack Query) |
 | `src/pages`, `src/components` | Schermen en onderdelen |
 | `src/utils` | Losse functies, zoals het samenvoegen van de boodschappenlijst |
+| `tests` | Tests van de bestanden in `public` en `index.html` |
 | `docker` | nginx-configuratie, security headers en smoke-test |
 | `docs/api/openapi.json` | Beschrijving van de API |
-| `docs/ontwerp` | Schermafbeeldingen van het ontwerp |
+| `docs/ontwerp` | Schermafbeeldingen van het ontwerp en de bron van de pictogrammen |
+| `public` | Pictogrammen en het manifest voor het beginscherm |
+
+## Pictogrammen
+
+`public/favicon.svg` is met opzet eenvoudig, zodat het pannetje op 16 bij 16 pixels herkenbaar blijft. De
+PNG-bestanden zijn met de hand gemaakt uit `docs/ontwerp/pictogram.svg`, met een schermafbeelding van
+Chrome (`--headless=new --disable-gpu --force-color-profile=srgb --screenshot`). Met de GPU aan vallen de
+randen iets anders uit. Maak ze opnieuw als de tekening verandert:
+
+| Bestand | `viewBox` |
+|---|---|
+| `icon-maskable-512.png` | `0 0 512 512` |
+| `icon-512.png`, `icon-192.png`, `apple-touch-icon.png` (180 bij 180) | `64 64 384 384` |
+
+Bewaar ze zonder alfakanaal, want iOS maakt doorzichtige delen zwart.
 
 ## Inloggen
 
