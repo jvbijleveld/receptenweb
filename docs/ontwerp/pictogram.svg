@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Bron van de PNG-pictogrammen in public/. Het hele beeld is de maskable-versie; de andere zijn
+       de uitsnede viewBox="64 64 384 384". -->
+  <rect width="512" height="512" fill="#3d3b39"/>
+  <rect x="104" y="96" width="316" height="320" rx="16" fill="#f4f1ea"/>
+  <path d="M104 136h316M104 176h316M104 216h316M104 256h316M104 296h316M104 336h316M104 376h316" stroke="#c3c6d1" stroke-width="3"/>
+  <g fill="none" stroke="#161616" stroke-width="7" stroke-linecap="round">
+    <g id="ring">
+      <circle cx="134" cy="156" r="7" fill="#161616"/>
+      <path d="M134 152C122 138 100 138 96 150M134 160C122 148 104 148 98 160"/>
+    </g>
+    <use href="#ring" y="50"/>
+    <use href="#ring" y="100"/>
+    <use href="#ring" y="150"/>
+    <use href="#ring" y="200"/>
+  </g>
+  <g fill="#17699b">
+    <path d="M264 164c8-3 25-3 33 0 5 2 6 6 5 11l-3 15c38 3 64 17 68 42 1 5-2 8-7 8-52 3-108 3-160 0-5 0-8-3-7-8 4-25 31-39 69-42l-3-15c-1-5 0-9 5-11Z"/>
+    <path d="M200 254c53 3 107 3 160 0 5 0 8 3 8 8v12c9-1 17-1 23 1 5 1 7 4 7 9-1 18-12 28-31 29-3 32-18 45-46 47-27 2-55 2-82 0-28-2-43-15-46-47-19-1-30-11-31-29 0-5 2-8 7-9 6-2 14-2 23-1v-12c0-5 3-8 8-8Z"/>
+  </g>
+</svg>
