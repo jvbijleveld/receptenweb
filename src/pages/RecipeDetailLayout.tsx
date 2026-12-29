@@ -9,6 +9,8 @@ import { CookingWizard } from '../components/CookingWizard';
 import { InstructionList } from '../components/InstructionList';
 import { Notebook } from '../components/Notebook';
 import { RecipeNote } from '../components/RecipeNote';
+import { ShareButton } from '../components/ShareButton';
+import { ShareOptions } from '../components/ShareOptions';
 import { ShoppingList } from '../components/ShoppingList';
 import { RecipeTabsNav } from '../components/RecipeTabsNav';
 import { formatMadeSummary } from '../utils/formatMadeSummary';
@@ -24,6 +26,7 @@ export function RecipeDetailLayout() {
   const isOwner = useIsOwner(recipe);
   const isSpread = useIsSpread();
   const [isCooking, setIsCooking] = useState(false);
+  const [isShareOpen, setIsShareOpen] = useState(false);
   const markAsMade = useMarkRecipeMade(id);
   const { data: madeSummary } = useMadeSummary(id);
 
@@ -80,11 +83,13 @@ export function RecipeDetailLayout() {
         >
           Gekookt!
         </button>
+        <ShareButton recipe={recipe} isOpen={isShareOpen} onOpenChange={setIsShareOpen} />
         {isOwner && (
           <Link to={`/recipes/${id}/edit`} className="btn btn-secondary">
             Bewerken
           </Link>
         )}
+        {isShareOpen && <ShareOptions recipe={recipe} />}
       </div>
       {markAsMade.isError && (
         <p className="error" role="alert">
