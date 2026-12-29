@@ -1,11 +1,14 @@
 import { useEffect } from 'react';
-import { GoogleLogin, type CredentialResponse } from '@react-oauth/google';
+import type { CredentialResponse } from '@react-oauth/google';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { Notebook } from '../components/Notebook';
 import { useAuth } from '../auth/AuthContext';
+import { GoogleLoginButton } from '../auth/GoogleLoginButton';
+import { useIsOnline } from '../hooks/useIsOnline';
 
 export function LoginPage() {
   const { token, login } = useAuth();
+  const isOnline = useIsOnline();
   const navigate = useNavigate();
   const location = useLocation();
   const from = (location.state as { from?: string } | null)?.from ?? '/';
@@ -32,7 +35,11 @@ export function LoginPage() {
       <p className="marker-note mb-(--line) -rotate-2">
         Log in met Google om je recepten te bekijken en beheren.
       </p>
-      <GoogleLogin onSuccess={handleSuccess} onError={() => undefined} />
+      {isOnline ? (
+        <GoogleLoginButton onSuccess={handleSuccess} onError={() => undefined} />
+      ) : (
+        <p role="status">Je bent offline. Inloggen heeft internet nodig.</p>
+      )}
     </Notebook>
   );
 }

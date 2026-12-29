@@ -1,9 +1,9 @@
 {
-  "name": "Receptenbeheer",
+  "name": "Recepten",
   "short_name": "Recepten",
   "lang": "nl",
   "start_url": "/",
-  "display": "browser",
+  "display": "standalone",
   "background_color": "#f4f1ea",
   "theme_color": "#3d3b39",
   "icons": [

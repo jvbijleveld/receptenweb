@@ -1,6 +1,6 @@
 #!/usr/bin/env sh
-# Start de image en controleert de pagina's, de pictogrammen, de security headers, gzip en dat nginx niet als root
-# draait.
+# Start de image en controleert de pagina's, de pictogrammen, de service worker, de security headers, gzip en dat
+# nginx niet als root draait.
 # Gebruik: sh docker/smoke-test.sh <image>
 set -eu
 image="${1:?geef de naam van de image op}"
@@ -22,7 +22,7 @@ asset=$(curl -fsS "$url/" | grep -oE '/assets/[^"]+\.js' | head -n 1)
 [ -n "$asset" ] || fail "geen JavaScript gevonden in index.html"
 
 # Een route van de app, een bestand uit de build en een 404 vallen onder verschillende regels.
-for path in /recipes/abc "$asset" /assets/bestaat-niet.js; do
+for path in /recipes/abc "$asset" /sw.js /assets/bestaat-niet.js; do
   headers=$(curl -sS -o /dev/null -D - "$url$path")
   for header in Content-Security-Policy X-Content-Type-Options X-Frame-Options Referrer-Policy; do
     echo "$headers" | grep -qi "^$header:" || fail "$header ontbreekt op $path"
@@ -41,4 +41,12 @@ check_type /manifest.json application/json
 for icon in apple-touch-icon icon-192 icon-512 icon-maskable-512; do
   check_type "/$icon.png" image/png
 done
+
+check_type /sw.js application/javascript
+# Met een lang gecachete service worker of index.html blijft de browser een oude versie van de app gebruiken.
+for path in /sw.js /; do
+  curl -sS -o /dev/null -D - "$url$path" | tr -d '\r' | grep -qix 'Cache-Control: no-cache' \
+    || fail "$path mag de browser niet zonder navraag uit zijn cache halen"
+done
+curl -fsS "$url/sw.js" | grep -qF "$asset" || fail "de service worker bewaart $asset niet"
 echo "OK"

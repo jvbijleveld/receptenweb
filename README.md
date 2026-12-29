@@ -48,9 +48,11 @@ wordt ook de Docker-image gebouwd en getest met `docker/smoke-test.sh`. De CI pu
 | `src/api` | Aanroepen naar de API |
 | `src/auth` | Inloggen, het token en de dialoog bij een verlopen sessie |
 | `src/hooks` | Queries en mutaties (TanStack Query) |
+| `src/offline` | Opgehaalde gegevens bewaren op het toestel |
+| `src/sw`, `build` | De service worker en de Vite-plugin die hem bouwt |
 | `src/pages`, `src/components` | Schermen en onderdelen |
 | `src/utils` | Losse functies, zoals het samenvoegen van de boodschappenlijst |
-| `tests` | Tests van de bestanden in `public` en `index.html` |
+| `tests` | Tests van de bestanden in `public`, `index.html` en `build` |
 | `docker` | nginx-configuratie, security headers en smoke-test |
 | `docs/api/openapi.json` | Beschrijving van de API |
 | `docs/ontwerp` | Schermafbeeldingen van het ontwerp en de bron van de pictogrammen |
@@ -74,10 +76,36 @@ Bewaar ze zonder alfakanaal, want iOS maakt doorzichtige delen zwart.
 
 De app stuurt het Google ID-token mee als bearer token en bewaart het in `localStorage`. Het token is
 ongeveer een uur geldig. Antwoordt de API met 401, dan verschijnt een dialoog om opnieuw in te loggen;
-de pagina blijft staan, zodat ingevulde gegevens niet verloren gaan.
+de pagina blijft staan, zodat ingevulde gegevens niet verloren gaan. Het verlopen token blijft tot die tijd
+staan, omdat daaruit blijkt van wie de bewaarde recepten zijn.
 
 De backend bepaalt wie toegang heeft (`ALLOWED_EMAILS`) en laat alleen de eigenaar een recept wijzigen
 of verwijderen.
+
+## Installeren en offline gebruik
+
+Chrome op Android biedt aan de app te installeren, via de knop "App installeren" op de receptenlijst of via
+het menu van Chrome. De app opent dan zonder adresbalk.
+
+- **De app zelf** wordt bewaard door de service worker (`/sw.js`). Met internet haalt die bij het openen
+  altijd eerst de nieuwste `index.html` op; pas zonder antwoord binnen drie seconden start de bewaarde versie.
+  Een nieuwe service worker wacht tot alle pagina's van de oude versie gesloten zijn, zodat een open pagina
+  nooit vanzelf herlaadt. Adressen onder `/api` laat hij met rust.
+- **Recepten** staan in `localStorage`, per e-mailadres: de lijst en elk recept dat met internet geopend is.
+  Ze verdwijnen bij uitloggen en als iemand anders inlogt. Verandert de vorm van deze gegevens, verhoog dan
+  `VERSION` in `src/offline/savedData.ts`.
+- **Wijzigen** kan alleen met internet. Een mislukte opdracht wordt niet later alsnog uitgevoerd.
+
+`npm run dev` gebruikt geen service worker. Test die met een productiebuild:
+
+```sh
+npm run build
+npm run preview -- --port 5183
+```
+
+Open `http://localhost:5183` (de backend staat deze poort toe; voeg hem voor het inloggen ook toe als
+JavaScript-origin bij de OAuth-client) en zet in de ontwikkelaarstools van Chrome onder Application, Service
+workers de optie "Offline" aan. Met "Unregister" ruim je de service worker weer op.
 
 ## Uitrollen
 

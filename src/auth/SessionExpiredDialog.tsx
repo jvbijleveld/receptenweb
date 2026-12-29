@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { GoogleLogin, type CredentialResponse } from '@react-oauth/google';
+import type { CredentialResponse } from '@react-oauth/google';
 import { useQueryClient } from '@tanstack/react-query';
 import { useAuth } from './AuthContext';
+import { GoogleLoginButton } from './GoogleLoginButton';
 
 /** Laat opnieuw inloggen zonder de pagina eronder te verlaten. */
 export function SessionExpiredDialog() {
@@ -41,7 +42,7 @@ export function SessionExpiredDialog() {
         Je sessie is verlopen
       </h2>
       <p className="my-(--line)">Log opnieuw in om verder te gaan. Wat je hebt ingevuld, blijft staan.</p>
-      <GoogleLogin onSuccess={handleSuccess} onError={() => setHasFailed(true)} />
+      <GoogleLoginButton onSuccess={handleSuccess} onError={() => setHasFailed(true)} />
       {hasFailed && (
         <p className="error" role="alert">
           Inloggen is niet gelukt. Probeer het opnieuw.

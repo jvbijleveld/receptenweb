@@ -1,20 +1,9 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { jwtDecode } from 'jwt-decode';
 import { onSessionExpired } from '../api/client';
+import { clearSavedData } from '../offline/savedData';
+import { decodeProfile, getStoredProfile, type AuthProfile } from './profile';
 import { clearStoredToken, getStoredToken, setStoredToken } from './tokenStorage';
-
-interface GoogleIdTokenPayload {
-  name?: string;
-  email?: string;
-  picture?: string;
-}
-
-export interface AuthProfile {
-  name: string | null;
-  email: string | null;
-  picture: string | null;
-}
 
 interface AuthContextValue {
   token: string | null;
@@ -27,26 +16,10 @@ interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
-function decodeProfile(token: string): AuthProfile | null {
-  try {
-    const payload = jwtDecode<GoogleIdTokenPayload>(token);
-    return {
-      name: payload.name ?? null,
-      email: payload.email ?? null,
-      picture: payload.picture ?? null,
-    };
-  } catch {
-    return null;
-  }
-}
-
 export function AuthProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
   const [token, setToken] = useState<string | null>(() => getStoredToken());
-  const [profile, setProfile] = useState<AuthProfile | null>(() => {
-    const existing = getStoredToken();
-    return existing ? decodeProfile(existing) : null;
-  });
+  const [profile, setProfile] = useState<AuthProfile | null>(getStoredProfile);
 
   const [isSessionExpired, setIsSessionExpired] = useState(false);
 
@@ -58,9 +31,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       profile,
       isSessionExpired,
       login: (newToken: string) => {
+        const newProfile = decodeProfile(newToken);
+        // Ook zonder uitloggen kan er iemand anders inloggen, via de dialoog bij een verlopen sessie.
+        clearSavedData(newProfile?.email);
+        if (newProfile?.email !== profile?.email) {
+          queryClient.clear();
+        }
         setStoredToken(newToken);
         setToken(newToken);
-        setProfile(decodeProfile(newToken));
+        setProfile(newProfile);
         setIsSessionExpired(false);
       },
       logout: () => {
@@ -68,7 +47,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setToken(null);
         setProfile(null);
         setIsSessionExpired(false);
-        // Een volgende gebruiker in dit tabblad mag geen gegevens van de vorige zien.
+        // Een volgende gebruiker mag geen gegevens van de vorige zien, ook niet offline.
+        clearSavedData();
         queryClient.clear();
       },
     }),

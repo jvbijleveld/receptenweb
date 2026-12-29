@@ -109,6 +109,13 @@ body {
     padding-top: var(--line);
   }
 
+  /* op het aanrecht, boven het schrift */
+  .offline-notice {
+    padding-inline: var(--gutter);
+    color: var(--color-paper);
+    text-align: center;
+  }
+
   .notebook-binding {
     position: absolute;
     inset-block: 0;

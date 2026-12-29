@@ -8,8 +8,10 @@ import { useDeleteRecipe } from '../hooks/useDeleteRecipe';
 import { ApiError } from '../api/client';
 import { useIsOwner } from '../auth/useIsOwner';
 import { useUpdateRecipe } from '../hooks/useUpdateRecipe';
+import { useIsOnline } from '../hooks/useIsOnline';
 import { Notebook } from '../components/Notebook';
 import { InstructionAccordionItem } from '../components/InstructionAccordionItem';
+import { retryHint } from '../offline/OfflineError';
 import {
   emptyInstruction,
   recipeFormSchema,
@@ -36,7 +38,11 @@ export function RecipeFormPage() {
   const navigate = useNavigate();
   const isEditMode = editId !== undefined;
 
-  const { data: existingRecipe, isLoading } = useRecipe(editId);
+  const { data: recipe, dataUpdatedAt, isFetching } = useRecipe(editId);
+  const isOnline = useIsOnline();
+  // Een oudere versie, bewaard of nog in het geheugen, zou bij opslaan nieuwere wijzigingen overschrijven.
+  const [openedAt] = useState(() => Date.now());
+  const existingRecipe = dataUpdatedAt >= openedAt ? recipe : undefined;
   const createMutation = useCreateRecipe();
   const updateMutation = useUpdateRecipe(editId ?? '');
   const deleteMutation = useDeleteRecipe(editId ?? '');
@@ -69,24 +75,9 @@ export function RecipeFormPage() {
 
   const [expandedIndex, setExpandedIndex] = useState<number | null>(0);
 
-  if (isEditMode && isLoading) {
-    return (
-      <Notebook>
-        <p className="text-pencil">Recept laden…</p>
-      </Notebook>
-    );
-  }
-
   // Zonder geladen recept zou opslaan het bestaande recept met een leeg formulier overschrijven.
   if (isEditMode && !existingRecipe) {
-    return (
-      <Notebook>
-        <p className="text-redpen">Kon dit recept niet laden.</p>
-        <Link to="/" className="link">
-          ← Recepten
-        </Link>
-      </Notebook>
-    );
+    return <RecipeNotLoaded recipeId={editId} isFetching={isFetching} />;
   }
 
   if (isEditMode && !isOwner) {
@@ -163,7 +154,8 @@ export function RecipeFormPage() {
   }
 
   function handleDelete() {
-    if (window.confirm(`Weet je het zeker? "${existingRecipe?.name}" wordt definitief verwijderd.`)) {
+    // Offline is er niets te bevestigen; dan volgt meteen de melding dat er internet nodig is.
+    if (!isOnline || window.confirm(`Weet je het zeker? "${existingRecipe?.name}" wordt definitief verwijderd.`)) {
       deleteMutation.mutate(undefined, { onSuccess: () => navigate('/', { replace: true }) });
     }
   }
@@ -174,7 +166,7 @@ export function RecipeFormPage() {
   // Een dubbele naam staat al als melding bij het veld zelf.
   const saveError = failure && !isDuplicateName(failure) && (
     <p className="error" role="alert">
-      Kon het recept niet opslaan. Probeer het opnieuw.
+      Kon het recept niet opslaan. {retryHint(failure)}
     </p>
   );
 
@@ -190,7 +182,7 @@ export function RecipeFormPage() {
       </button>
       {deleteMutation.isError && (
         <p className="error" role="alert">
-          Kon het recept niet verwijderen. Probeer het opnieuw.
+          Kon het recept niet verwijderen. {retryHint(deleteMutation.error)}
         </p>
       )}
     </>
@@ -266,5 +258,44 @@ export function RecipeFormPage() {
         </Notebook>
       </form>
     </FormProvider>
+  );
+}
+
+interface RecipeNotLoadedProps {
+  recipeId: string;
+  isFetching: boolean;
+}
+
+function RecipeNotLoaded({ recipeId, isFetching }: RecipeNotLoadedProps) {
+  const isOnline = useIsOnline();
+
+  if (!isOnline) {
+    return (
+      <Notebook>
+        <p className="text-redpen">
+          Bewerken kan alleen met internet, omdat de app eerst de laatste versie van het recept ophaalt.
+        </p>
+        <Link to={`/recipes/${recipeId}`} className="link">
+          ← Terug naar recept
+        </Link>
+      </Notebook>
+    );
+  }
+
+  if (isFetching) {
+    return (
+      <Notebook>
+        <p className="text-pencil">Recept laden…</p>
+      </Notebook>
+    );
+  }
+
+  return (
+    <Notebook>
+      <p className="text-redpen">Kon dit recept niet laden.</p>
+      <Link to="/" className="link">
+        ← Recepten
+      </Link>
+    </Notebook>
   );
 }
