@@ -2,7 +2,9 @@ import { useState, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useLastMade } from '../hooks/useLastMade';
 import { useRecipes } from '../hooks/useRecipes';
+import { useIsOnline } from '../hooks/useIsOnline';
 import { useIsSpread } from '../hooks/useIsSpread';
+import { InstallButton } from '../components/InstallButton';
 import { Notebook } from '../components/Notebook';
 import { RecipeCard } from '../components/RecipeCard';
 import { useAuth } from '../auth/AuthContext';
@@ -13,7 +15,7 @@ import { forgottenRecipes, newestRecipes } from '../utils/homeRecipes';
 const MIN_LEFT_PAGE = 5;
 
 export function RecipeListPage() {
-  const { data: recipes, isLoading, isError } = useRecipes();
+  const { data: recipes, isError } = useRecipes();
   const [search, setSearch] = useState('');
   const [searchParams] = useSearchParams();
   const showAll = searchParams.has('alle');
@@ -34,9 +36,14 @@ export function RecipeListPage() {
         <Link to="/recipes/new" className="btn btn-primary">
           Nieuw recept
         </Link>
+        <InstallButton />
       </div>
-      {isLoading && <p className="text-pencil">Recepten laden…</p>}
-      {isError && <p className="text-redpen">Kon recepten niet laden.</p>}
+      <LoadStatus
+        hasData={recipes !== undefined}
+        isError={isError}
+        errorText="Kon recepten niet laden."
+        offlineText="De receptenlijst is niet offline beschikbaar."
+      />
     </>
   );
 
@@ -75,6 +82,25 @@ function PageHeader() {
   );
 }
 
+interface LoadStatusProps {
+  hasData: boolean;
+  isError: boolean;
+  errorText: string;
+  offlineText: string;
+}
+
+function LoadStatus({ hasData, isError, errorText, offlineText }: LoadStatusProps) {
+  const isOnline = useIsOnline();
+
+  if (isOnline && isError) {
+    return <p className="text-redpen">{errorText}</p>;
+  }
+  if (hasData) {
+    return null;
+  }
+  return <p className="text-pencil">{isOnline ? 'Recepten laden…' : offlineText}</p>;
+}
+
 interface ListProps {
   header: ReactNode;
   recipes: Recipe[];
@@ -94,8 +120,12 @@ function Highlights({ header, recipes }: ListProps) {
           {forgotten?.length === 0 && (
             <p className="text-pencil">Alles is pas nog gekookt of net toegevoegd.</p>
           )}
-          {!lastMade && !isError && <p className="text-pencil">Recepten laden…</p>}
-          {isError && <p className="text-redpen">Kon deze recepten niet laden.</p>}
+          <LoadStatus
+            hasData={lastMade !== undefined}
+            isError={isError}
+            errorText="Kon deze recepten niet laden."
+            offlineText="Deze recepten zijn niet offline beschikbaar."
+          />
         </section>
       }
     >

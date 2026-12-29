@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import { Link, Outlet, useParams } from 'react-router-dom';
+import { isNotFound } from '../api/client';
 import { useIsOwner } from '../auth/useIsOwner';
 import { useRecipe } from '../hooks/useRecipe';
 import { useMadeSummary } from '../hooks/useMadeSummary';
 import { useMarkRecipeMade } from '../hooks/useMarkRecipeMade';
+import { useIsOnline } from '../hooks/useIsOnline';
 import { useIsSpread } from '../hooks/useIsSpread';
 import { CookingWizard } from '../components/CookingWizard';
 import { InstructionList } from '../components/InstructionList';
@@ -13,6 +15,7 @@ import { ShareButton } from '../components/ShareButton';
 import { ShareOptions } from '../components/ShareOptions';
 import { ShoppingList } from '../components/ShoppingList';
 import { RecipeTabsNav } from '../components/RecipeTabsNav';
+import { retryHint } from '../offline/OfflineError';
 import { formatMadeSummary } from '../utils/formatMadeSummary';
 import type { Recipe } from '../types/recipe';
 
@@ -22,7 +25,8 @@ export interface RecipeOutletContext {
 
 export function RecipeDetailLayout() {
   const { recipeId: id = '' } = useParams();
-  const { data: recipe, isLoading } = useRecipe(id);
+  const { data: recipe, isLoading, error } = useRecipe(id);
+  const isOnline = useIsOnline();
   const isOwner = useIsOwner(recipe);
   const isSpread = useIsSpread();
   const [isCooking, setIsCooking] = useState(false);
@@ -31,7 +35,8 @@ export function RecipeDetailLayout() {
   const { data: madeSummary } = useMadeSummary(id);
 
   function handleMarkAsMade() {
-    if (window.confirm('Weet je zeker dat je dit recept als gekookt wilt markeren?')) {
+    // Offline is er niets te bevestigen; dan volgt meteen de melding dat er internet nodig is.
+    if (!isOnline || window.confirm('Weet je zeker dat je dit recept als gekookt wilt markeren?')) {
       markAsMade.mutate();
     }
   }
@@ -45,15 +50,9 @@ export function RecipeDetailLayout() {
   }
 
   // Mislukt alleen het verversen, dan blijft het recept (en de kookwizard) gewoon staan.
-  if (!recipe) {
-    return (
-      <Notebook>
-        <p className="text-redpen">Kon dit recept niet laden.</p>
-        <Link to="/" className="link">
-          ← Recepten
-        </Link>
-      </Notebook>
-    );
+  // Bestaat het recept niet meer, dan alleen zolang iemand aan het koken is.
+  if (!recipe || (isNotFound(error) && !isCooking)) {
+    return <RecipeUnavailable />;
   }
 
   const header = (
@@ -93,7 +92,7 @@ export function RecipeDetailLayout() {
       </div>
       {markAsMade.isError && (
         <p className="error" role="alert">
-          Kon het recept niet als gekookt markeren. Probeer het opnieuw.
+          Kon het recept niet als gekookt markeren. {retryHint(markAsMade.error)}
         </p>
       )}
       {isCooking && (
@@ -127,6 +126,21 @@ export function RecipeDetailLayout() {
       {header}
       <RecipeTabsNav />
       <Outlet context={{ recipe } satisfies RecipeOutletContext} />
+    </Notebook>
+  );
+}
+
+function RecipeUnavailable() {
+  const isOnline = useIsOnline();
+
+  return (
+    <Notebook>
+      <p className="text-redpen">
+        {isOnline ? 'Kon dit recept niet laden.' : 'Dit recept is niet offline beschikbaar.'}
+      </p>
+      <Link to="/" className="link">
+        ← Recepten
+      </Link>
     </Notebook>
   );
 }

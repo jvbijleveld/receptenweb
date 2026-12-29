@@ -1,4 +1,4 @@
-import { clearStoredToken, getStoredToken } from '../auth/tokenStorage';
+import { getStoredToken } from '../auth/tokenStorage';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL as string;
 
@@ -22,6 +22,10 @@ export class ApiError extends Error {
   }
 }
 
+export function isNotFound(error: unknown): boolean {
+  return error instanceof ApiError && error.status === 404;
+}
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const token = getStoredToken();
 
@@ -37,7 +41,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   if (response.status === 401) {
     // Een laat antwoord op een oud token mag een nieuwe sessie niet beëindigen.
     if (getStoredToken() === token) {
-      clearStoredToken();
+      // Het token blijft staan: het zegt bij opnieuw starten zonder internet van wie de bewaarde recepten zijn.
       sessionExpiredListeners.forEach((listener) => listener());
     }
     throw new ApiError('Unauthorized', 401);

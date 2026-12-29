@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type TouchEvent } from 'react';
 import { useMarkRecipeMade } from '../hooks/useMarkRecipeMade';
+import { retryHint } from '../offline/OfflineError';
 import { ACTION_LABELS, type Ingredient, type Recipe } from '../types/recipe';
 import { formatIngredient } from '../utils/formatIngredient';
 
@@ -184,7 +185,7 @@ function FinishedStep({ mutation, onClose }: FinishedStepProps) {
       </div>
       {mutation.isError && (
         <p className="error" role="alert">
-          Kon het recept niet als gekookt markeren. Probeer het opnieuw.
+          Kon het recept niet als gekookt markeren. {retryHint(mutation.error)}
         </p>
       )}
     </div>

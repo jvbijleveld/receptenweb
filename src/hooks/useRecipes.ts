@@ -1,8 +1,8 @@
-import { useQuery } from '@tanstack/react-query';
 import { getRecipes } from '../api/recipes';
+import { useSavedQuery } from './useSavedQuery';
 
 export function useRecipes() {
-  return useQuery({
+  return useSavedQuery({
     queryKey: ['recipes'],
     queryFn: getRecipes,
   });

@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import type { ReactNode } from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { apiClient, onSessionExpired } from '../api/client';
@@ -14,6 +15,7 @@ const OLD_TOKEN = idToken(EMAIL, 'oud');
 const NEW_TOKEN = idToken(EMAIL, 'nieuw');
 
 vi.mock('@react-oauth/google', () => ({
+  GoogleOAuthProvider: ({ children }: { children: ReactNode }) => children,
   GoogleLogin: ({ onSuccess, onError }: { onSuccess: (r: object) => void; onError: () => void }) => (
     <>
       <button onClick={() => onSuccess({ credential: NEW_TOKEN })}>Google</button>

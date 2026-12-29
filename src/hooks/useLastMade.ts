@@ -1,8 +1,8 @@
-import { useQuery } from '@tanstack/react-query';
 import { getLastMade } from '../api/recipes';
+import { useSavedQuery } from './useSavedQuery';
 
 export function useLastMade() {
-  return useQuery({
+  return useSavedQuery({
     queryKey: ['last-made'],
     queryFn: getLastMade,
   });

@@ -1,17 +1,22 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
+import { ApiError } from '../api/client';
 import { deleteRecipe } from '../api/recipes';
-import type { Recipe } from '../types/recipe';
+import { forgetRecipe } from '../offline/forgetRecipe';
+import { useOnlineMutation } from './useOnlineMutation';
 
 export function useDeleteRecipe(recipeId: string) {
   const queryClient = useQueryClient();
 
-  return useMutation({
+  return useOnlineMutation({
     mutationFn: () => deleteRecipe(recipeId),
     onSuccess: () => {
-      // Meteen uit de lijst halen, zodat het recept niet nog even zichtbaar is.
-      queryClient.setQueryData<Recipe[]>(['recipes'], (recipes) =>
-        recipes?.filter((recipe) => recipe.id !== recipeId),
-      );
+      // Meteen vergeten, zodat het recept niet nog even zichtbaar is.
+      forgetRecipe(queryClient, recipeId);
+      // Wat nog in het geheugen staat, geldt voortaan als niet gevonden. Weghalen zou het open formulier legen.
+      queryClient
+        .getQueryCache()
+        .find({ queryKey: ['recipe', recipeId] })
+        ?.setState({ status: 'error', error: new ApiError('Recipe was deleted', 404) });
       queryClient.invalidateQueries({ queryKey: ['recipes'] });
     },
   });

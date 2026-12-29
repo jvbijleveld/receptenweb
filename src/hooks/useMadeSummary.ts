@@ -1,8 +1,8 @@
-import { useQuery } from '@tanstack/react-query';
 import { getMadeSummary } from '../api/recipes';
+import { useSavedQuery } from './useSavedQuery';
 
 export function useMadeSummary(recipeId: string) {
-  return useQuery({
+  return useSavedQuery({
     queryKey: ['recipe', recipeId, 'made'],
     queryFn: () => getMadeSummary(recipeId),
   });

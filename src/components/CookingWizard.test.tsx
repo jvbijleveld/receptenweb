@@ -1,4 +1,4 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { markRecipeAsMade } from '../api/recipes';
@@ -54,7 +54,10 @@ describe('CookingWizard', () => {
     );
   });
 
-  afterEach(cleanup);
+  afterEach(() => {
+    cleanup();
+    onlineManager.setOnline(true);
+  });
 
   it('begint bij de eerste stap en toont alleen de ingrediënten van de volgende stap', () => {
     expect(screen.getByRole('heading', { name: 'Stap 1 van 2' })).toBeInTheDocument();
@@ -87,6 +90,17 @@ describe('CookingWizard', () => {
     expect(await screen.findByText(/Eet smakelijk/)).toBeInTheDocument();
     expect(markRecipeAsMade).toHaveBeenCalledTimes(2);
     expect(markRecipeAsMade).toHaveBeenCalledWith('abc');
+  });
+
+  it('meldt offline meteen dat markeren internet nodig heeft', async () => {
+    onlineManager.setOnline(false);
+    click(/Volgende/);
+    click(/Afronden/);
+    click(/Ja, gekookt/);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Hiervoor heb je internet nodig.');
+    expect(screen.getByRole('button', { name: /Ja, gekookt/ })).toBeEnabled();
+    expect(markRecipeAsMade).not.toHaveBeenCalled();
   });
 
   it('sluit zonder te markeren', () => {

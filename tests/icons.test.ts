@@ -63,7 +63,7 @@ describe('home screen icons', () => {
 
   it('links to a manifest with the names and icon sizes', () => {
     expect(page.querySelector('link[rel="manifest"]')?.getAttribute('href')).toBe('/manifest.json');
-    expect(manifest).toMatchObject({ name: 'Receptenbeheer', short_name: 'Recepten', display: 'browser' });
+    expect(manifest).toMatchObject({ name: 'Recepten', short_name: 'Recepten', display: 'standalone' });
     expect(icons.filter((icon) => !icon.purpose).map((icon) => icon.sizes)).toEqual(['192x192', '512x512']);
     expect(icons.filter((icon) => icon.purpose === 'maskable')).toHaveLength(1);
   });
